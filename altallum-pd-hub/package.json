@@ -1,0 +1,18 @@
+{
+  "name": "irtiqa-pd-hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Irtiqa: a professional development platform for teachers and staff of Altallum International School, curating free certified courses from Cambridge, the British Council, top universities and global organisations.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test tests/*.test.js",
+    "build:preview": "node scripts/build-preview.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
