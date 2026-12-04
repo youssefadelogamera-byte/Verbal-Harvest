@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   schoolName: 'مدارس التعلّم العالمية',
   schoolNameEn: 'Altallum International School',
   ownerName: 'أ. يوسف عادل',
+  designedBy: 'MR.Youssef Adel',
   ownerTitle: 'مسؤول التدريب والتطوير المهني',
   ownerMessage:
     'جمعتُ لكم هنا أفضل الدورات المجانية المعتمدة من جامعات ومؤسسات عالمية، واخترتها لتناسب عملنا في مدرسة معتمدة من كامبريدج. اختر دورة واحدة هذا الشهر، وطبّق ما تتعلمه في صفك أو مكتبك، وشاركنا أثره.',

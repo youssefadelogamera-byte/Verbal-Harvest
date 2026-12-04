@@ -661,7 +661,7 @@ export function createCore(env) {
       needAdmin(ctx);
       const s = await settings();
       const i = p.settings || {};
-      const textFields = { platformName: 60, platformTagline: 160, schoolName: 120, schoolNameEn: 120, ownerName: 80, ownerTitle: 120, ownerMessage: 1200, joinCode: 60 };
+      const textFields = { platformName: 60, platformTagline: 160, schoolName: 120, schoolNameEn: 120, ownerName: 80, ownerTitle: 120, ownerMessage: 1200, joinCode: 60, designedBy: 80 };
       for (const [k, max] of Object.entries(textFields)) if (i[k] !== undefined) s[k] = str(i[k], max);
       if (i.cpdGoalHours !== undefined) s.cpdGoalHours = num(i.cpdGoalHours, 0, 500, 30);
       if (i.showLeaderboard !== undefined) s.showLeaderboard = !!i.showLeaderboard;

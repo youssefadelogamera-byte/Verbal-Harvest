@@ -1,6 +1,6 @@
 // Sign in / create account (as a dialog or as a full-page gate) and the celebration dialog.
 import { TRACKS } from '../../shared/core.js';
-import { esc, icon, openModal, closeModal, toast, fmtNum, LOGO } from '../ui.js';
+import { esc, icon, openModal, closeModal, toast, fmtNum, LOGO, designCredit } from '../ui.js';
 import { subjectOptions } from './me.js';
 
 function authForm(app, mode, message = '') {
@@ -15,7 +15,7 @@ function authForm(app, mode, message = '') {
       <button class="btn btn-block" type="submit">دخول</button>
       <p class="hint" style="text-align:center;margin:12px 0 0">نسيت كلمة المرور؟ اطلب من ${esc(s.ownerName || 'مسؤول المنصة')} تعيين كلمة جديدة.</p>
     </form>
-    <p class="auth-switch">ليس لديك حساب؟ <button class="link-btn" data-action="auth" data-mode="register">أنشئ حسابًا</button></p>`;
+    <p class="auth-switch">ليس لديك حساب؟ <button class="link-btn" data-action="auth" data-mode="register">أنشئ حسابًا</button></p>${designCredit(s, 'centered')}`;
   }
   const first = app.catalog.community?.members === 0;
   return `<div class="auth-head"><img src="${LOGO}" alt=""><h2>أنشئ حسابك في ${esc(s.platformName)}</h2><p class="sub">${esc(message || 'احفظ الدورات، وتابع ساعاتك وشهاداتك، واجمع الشارات.')}</p></div>
@@ -33,7 +33,7 @@ function authForm(app, mode, message = '') {
       <button class="btn btn-accent btn-block" type="submit">أنشئ الحساب</button>
       ${local ? `<p class="hint" style="text-align:center;margin:12px 0 0">نسخة المعاينة: يُحفظ الحساب في هذا المتصفح فقط.</p>` : ''}
     </form>
-    <p class="auth-switch">لديك حساب؟ <button class="link-btn" data-action="auth" data-mode="login">سجّل الدخول</button></p>`;
+    <p class="auth-switch">لديك حساب؟ <button class="link-btn" data-action="auth" data-mode="login">سجّل الدخول</button></p>${designCredit(s, 'centered')}`;
 }
 
 export function openAuth(app, mode = 'login', message = '') {

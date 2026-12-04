@@ -3,7 +3,7 @@
 import { CERT_TYPES, TRACKS, computeStats } from '../../shared/core.js';
 import { GROUPS } from '../../shared/seed.js';
 import {
-  esc, icon, avatar, certPill, cover, fmtHours, fmtNum, fmtDate, fmtMonth, nCourses, emptyState, toast,
+  esc, icon, avatar, certPill, cover, fmtHours, fmtNum, fmtDate, fmtMonth, nCourses, emptyState, toast, designer,
   openModal, closeModal, downloadFile, toCsv, safeHref, LEVEL_NAMES, LANG_NAMES,
 } from '../ui.js';
 import { courseTitle } from './components.js';
@@ -375,6 +375,7 @@ const PANELS = {
         <div class="form-card"><h2>مسؤول التدريب</h2>
           <div class="row-2"><label class="field"><span>الاسم كما يظهر في الموقع والشهادات</span><input name="ownerName" value="${esc(s.ownerName)}" maxlength="80"></label>
           <label class="field"><span>المسمى الوظيفي</span><input name="ownerTitle" value="${esc(s.ownerTitle)}" maxlength="120"></label></div>
+          <label class="field"><span>اسم المصمم كما يظهر على الواجهة</span><input name="designedBy" value="${esc(designer(s))}" dir="ltr" maxlength="80"><small>يظهر في الصفحة الرئيسية وأسفل كل الصفحات ونافذة الدخول.</small></label>
           <label class="field"><span>كلمة مسؤول التدريب في الصفحة الرئيسية</span><textarea name="ownerMessage" maxlength="1200">${esc(s.ownerMessage)}</textarea></label>
         </div>
         <div class="form-card"><h2>الانضمام والخصوصية</h2>
@@ -830,6 +831,7 @@ export const forms = {
         ownerName: d.ownerName,
         ownerTitle: d.ownerTitle,
         ownerMessage: d.ownerMessage,
+        designedBy: d.designedBy,
         joinCode: d.joinCode,
         requireLogin: d.requireLogin,
         showLeaderboard: d.showLeaderboard,

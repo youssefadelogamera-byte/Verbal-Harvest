@@ -3260,6 +3260,61 @@ tr.is-hidden td {
   font-size: 0.9rem;
 }
 
+/* ───────────── design credit ───────────── */
+.design-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.design-credit .ic {
+  color: var(--magenta);
+}
+
+.design-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.08em;
+  letter-spacing: 0.01em;
+  background: linear-gradient(100deg, var(--indigo), var(--orchid) 55%, var(--magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.design-credit.on-hero {
+  margin-top: 18px;
+  padding: 6px 14px 6px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--mist-2);
+}
+
+.design-credit.on-dark {
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 6px;
+}
+
+.design-credit.on-dark .ic {
+  color: #ff7ab8;
+}
+
+.design-credit.on-dark .design-name {
+  background: linear-gradient(100deg, #ffffff, #ffb3d6 60%, #ffc46b);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.design-credit.centered {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+  font-size: 0.84rem;
+}
+
 /* ───────────── footer & tabbar ───────────── */
 .site-footer {
   margin-top: auto;

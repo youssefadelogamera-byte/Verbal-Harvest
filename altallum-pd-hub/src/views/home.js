@@ -1,7 +1,7 @@
 // Home page: hero, sources, continue learning, categories, curated rows, paths, challenge, leaderboard.
 import { GROUPS } from '../../shared/seed.js';
 import { CERT_TYPES } from '../../shared/core.js';
-import { esc, icon, heroArt, avatar, fmtNum, fmtDate, nCourses, ribbonMark, certPill, LOGO } from '../ui.js';
+import { esc, icon, heroArt, avatar, fmtNum, fmtDate, nCourses, ribbonMark, certPill, LOGO, designCredit } from '../ui.js';
 import { courseRow, pathCard, catTile, isFreeCert, hasArabic, courseTitle } from './components.js';
 
 const SOURCES = [
@@ -55,6 +55,7 @@ export async function render(app) {
           }
           <a class="btn btn-ghost" href="#/discover">${icon('sparkles', 18)}اكتشف دورتك في دقيقة</a>
         </div>
+        ${designCredit(s, 'on-hero')}
       </div>
       <div class="hero-visual">
         ${heroArt()}

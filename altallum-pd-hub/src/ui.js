@@ -4,6 +4,8 @@ import { CERT_TYPES, STATUS_LABELS, TRACKS } from '../shared/core.js';
 // The single-file preview build defines window.IRTIQA_LOGO (the logo as a data URI).
 export const LOGO = (typeof window !== 'undefined' && window.IRTIQA_LOGO) || 'assets/logo.png';
 
+export const DESIGNER = 'MR.Youssef Adel';
+
 export const esc = (v) =>
   String(v ?? '')
     .replace(/&/g, '&amp;')
@@ -300,3 +302,15 @@ export function counted(n, [one, two, few, many]) {
   return `${fmtNum(v)} ${many}`;
 }
 export const nCourses = (n) => counted(n, ['دورة واحدة', 'دورتان', 'دورات', 'دورة']);
+
+// "Designed by" credit shown on the interface. Older databases have no designedBy yet: use the default.
+export function designer(settings) {
+  const v = settings && typeof settings.designedBy === 'string' ? settings.designedBy : DESIGNER;
+  return v.trim();
+}
+
+export function designCredit(settings, cls = '') {
+  const name = designer(settings);
+  if (!name) return '';
+  return `<p class="design-credit ${cls}">${icon('pen', 16)}<span>تصميم</span><bdi class="design-name" dir="ltr">${esc(name)}</bdi></p>`;
+}

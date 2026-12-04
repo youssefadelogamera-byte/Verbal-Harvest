@@ -2,7 +2,7 @@
 import { createStore } from './store.js';
 import { computeStats, BADGES } from '../shared/core.js';
 import { CATEGORIES } from '../shared/seed.js';
-import { esc, icon, toast, closeModal, formData, avatar, ribbonMark, LOGO } from './ui.js';
+import { esc, icon, toast, closeModal, formData, avatar, ribbonMark, LOGO, designCredit, designer } from './ui.js';
 import * as Home from './views/home.js';
 import * as Explore from './views/explore.js';
 import * as Course from './views/course.js';
@@ -245,7 +245,8 @@ function renderFooter() {
     <div class="wrap footer-grid">
       <div>
         <div class="footer-brand"><img src="${LOGO}" alt="${esc(s.schoolName || '')}" width="75" height="50"><div><strong>${esc(s.platformName || 'ارتقاء')}</strong><span>${esc(s.platformTagline || '')}</span></div></div>
-        <p>تصميم وإشراف ${esc(s.ownerName || '')}، ${esc(s.ownerTitle || '')}.</p>
+        ${designCredit(s, 'on-dark')}
+        <p>إشراف ${esc(s.ownerName || '')}، ${esc(s.ownerTitle || '')}.</p>
       </div>
       <div>
         <h3>تصفّح</h3>
@@ -266,7 +267,7 @@ function renderFooter() {
       </div>
     </div>
     <div class="wrap footer-bottom">
-      <span>© ${year} ${esc(s.schoolName || '')}</span>
+      <span>© ${year} ${esc(s.schoolName || '')}${designer(s) ? `، تصميم <bdi dir="ltr">${esc(designer(s))}</bdi>` : ''}</span>
       <span>الدورات مقدّمة من جهاتها الأصلية، والروابط تفتح على منصاتها الرسمية.</span>
     </div>`;
 }

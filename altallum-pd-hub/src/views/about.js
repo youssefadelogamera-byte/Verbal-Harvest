@@ -1,6 +1,6 @@
 // About the platform: how it works, the certificate guide and the sources.
 import { CERT_TYPES } from '../../shared/core.js';
-import { esc, icon, certPill, fmtNum } from '../ui.js';
+import { esc, icon, certPill, fmtNum, designer } from '../ui.js';
 import { pageHead } from './components.js';
 import { certExplain } from './home.js';
 
@@ -29,7 +29,7 @@ export function render(app) {
     <p>${providers.map((p) => `<span class="en" dir="auto">${esc(p)}</span>`).join('، ')}.</p>
     <h2 style="margin-top:28px">الخصوصية</h2>
     <p>تحفظ المنصة اسمك وبريدك ودورك وتقدّمك في الدورات فقط، ويطّلع عليها مسؤول التدريب لمتابعة خطة التطوير المهني في المدرسة. لا نرسل بياناتك إلى منصات الدورات، فالتسجيل فيها يتم منك مباشرة.</p>
-    <p class="hint">صمّم المنصة ويشرف عليها ${esc(s.ownerName)}، ${esc(s.ownerTitle)}، ${esc(s.schoolName)}.</p>
+    <p class="hint">${designer(s) ? `تصميم <bdi dir="ltr">${esc(designer(s))}</bdi>. ` : ''}يشرف عليها ${esc(s.ownerName)}، ${esc(s.ownerTitle)}، ${esc(s.schoolName)}.</p>
   </div></section>`;
 }
 
