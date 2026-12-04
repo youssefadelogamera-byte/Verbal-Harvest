@@ -46,6 +46,7 @@ const EN_MESSAGES = {
   'كلمة المرور طويلة جدًا.': 'The password is too long.',
   'حدث خطأ غير متوقع في الخادم. حاول مرة أخرى.': 'Something went wrong on the server. Try again.',
   'حدث خطأ.': 'Something went wrong.',
+  'حسابك بانتظار موافقة مسؤول المنصة.': 'Your account is waiting for the platform admin to approve it.',
 };
 
 export class AppError extends Error {
@@ -241,6 +242,11 @@ export function publicUser(u) {
   return rest;
 }
 
+// A new account waits for an admin to approve it unless the admin turned approval off.
+// Accounts saved before approval existed have no status and count as approved.
+export const isPending = (u) => !!u && u.status === 'pending';
+export const approvalRequired = (s) => !s || s.requireApproval !== false;
+
 // ─────────── core ───────────
 export function createCore(env) {
   const { db, hashPassword, verifyPassword, makeId, ownerEmail = '' } = env;
@@ -312,7 +318,12 @@ export function createCore(env) {
 
   function needUser(ctx) {
     if (!ctx.user) throw new AppError('auth_required', 'سجّل الدخول أولًا للمتابعة.', 401);
+    if (isPending(ctx.user)) throw new AppError('pending_approval', 'حسابك بانتظار موافقة مسؤول المنصة.', 403);
     return ctx.user;
+  }
+
+  async function approvedUsers() {
+    return (await db.all('users')).filter((u) => !isPending(u));
   }
 
   function needAdmin(ctx) {
@@ -399,11 +410,11 @@ export function createCore(env) {
       const users = await db.all('users');
       const { joinCode, ...publicSettings } = s;
       return {
-        settings: { ...publicSettings, hasJoinCode: !!joinCode, ...(isAdmin ? { joinCode } : {}) },
+        settings: { ...publicSettings, requireApproval: approvalRequired(s), hasJoinCode: !!joinCode, ...(isAdmin ? { joinCode } : {}) },
         courses,
         paths: await sortedPaths(),
         announcements,
-        community: { members: users.length },
+        community: { members: users.filter((u) => !isPending(u)).length, ...(isAdmin ? { pending: users.filter(isPending).length } : {}) },
       };
     },
 
@@ -430,6 +441,7 @@ export function createCore(env) {
         name,
         email,
         role: isOwner ? 'admin' : 'member',
+        status: isOwner || !approvalRequired(s) ? 'active' : 'pending',
         ...profile,
         createdAt: nowIso(),
         lastSeen: nowIso(),
@@ -527,7 +539,7 @@ export function createCore(env) {
     async 'leaderboard.get'(_p, ctx) {
       const s = await settings();
       if (!s.showLeaderboard) return { enabled: false, rows: [] };
-      const [users, progress, cmap, paths] = [await db.all('users'), await db.all('progress'), await courseMap(), await sortedPaths()];
+      const [users, progress, cmap, paths] = [await approvedUsers(), await db.all('progress'), await courseMap(), await sortedPaths()];
       const byUser = new Map();
       for (const p of progress) {
         if (!byUser.has(p.userId)) byUser.set(p.userId, []);
@@ -568,8 +580,9 @@ export function createCore(env) {
     // ───── admin ─────
     async 'admin.overview'(_p, ctx) {
       needAdmin(ctx);
+      const all = await db.all('users');
       const [users, progress, cmap, paths, reports, suggestions] = [
-        await db.all('users'), await db.all('progress'), await courseMap(), await sortedPaths(), await db.all('reports'), await db.all('suggestions'),
+        all.filter((u) => !isPending(u)), await db.all('progress'), await courseMap(), await sortedPaths(), await db.all('reports'), await db.all('suggestions'),
       ];
       const month = 30 * 24 * 3600 * 1000;
       const now = Date.now();
@@ -607,6 +620,7 @@ export function createCore(env) {
         .map((p) => ({ ...p, userName: userName.get(p.userId) || '' }));
       return {
         users: users.length,
+        pendingUsers: all.filter(isPending).length,
         admins: users.filter((u) => u.role === 'admin').length,
         active30: users.filter((u) => u.lastSeen && now - new Date(u.lastSeen).getTime() < month).length,
         byTrack,
@@ -639,7 +653,7 @@ export function createCore(env) {
       return {
         users: users
           .map((u) => ({ ...publicUser(u), stats: computeStats(byUser.get(u.id) || [], cmap, paths) }))
-          .sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar')),
+          .sort((a, b) => (isPending(b) ? 1 : 0) - (isPending(a) ? 1 : 0) || String(a.name).localeCompare(String(b.name), 'ar')),
       };
     },
 
@@ -663,7 +677,22 @@ export function createCore(env) {
           if (u.id === me.id) throw new AppError('self_demote', 'لا يمكنك إزالة صلاحياتك بنفسك.');
         }
         u.role = role;
+        if (role === 'admin' && isPending(u)) {
+          u.status = 'active';
+          u.approvedAt = nowIso();
+        }
       }
+      await db.put('users', u);
+      return { user: publicUser(u) };
+    },
+
+    async 'admin.users.approve'(p, ctx) {
+      const me = needAdmin(ctx);
+      const u = await db.get('users', str(p.id, 80));
+      if (!u) throw new AppError('no_user', 'المستخدم غير موجود.', 404);
+      u.status = 'active';
+      u.approvedAt = nowIso();
+      u.approvedBy = me.id;
       await db.put('users', u);
       return { user: publicUser(u) };
     },
@@ -774,6 +803,7 @@ export function createCore(env) {
       if (i.cpdGoalHours !== undefined) s.cpdGoalHours = num(i.cpdGoalHours, 0, 500, 30);
       if (i.showLeaderboard !== undefined) s.showLeaderboard = !!i.showLeaderboard;
       if (i.requireLogin !== undefined) s.requireLogin = !!i.requireLogin;
+      if (i.requireApproval !== undefined) s.requireApproval = !!i.requireApproval;
       if (i.monthlyChallenge !== undefined) {
         const m = i.monthlyChallenge || {};
         s.monthlyChallenge = { title: str(m.title, 160), body: str(m.body, 800), titleEn: str(m.titleEn, 160), bodyEn: str(m.bodyEn, 800), category: str(m.category, 40) };
@@ -809,7 +839,7 @@ export function createCore(env) {
 
     async 'admin.assignments.list'(_p, ctx) {
       needAdmin(ctx);
-      const [assignments, users, progress, paths] = [await db.all('assignments'), await db.all('users'), await db.all('progress'), await sortedPaths()];
+      const [assignments, users, progress, paths] = [await db.all('assignments'), await approvedUsers(), await db.all('progress'), await sortedPaths()];
       const done = new Set(progress.filter((p) => p.status === 'completed').map((p) => `${p.userId}:${p.courseId}`));
       const pathMap = new Map(paths.map((p) => [p.id, p]));
       return {

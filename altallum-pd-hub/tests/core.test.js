@@ -38,7 +38,70 @@ test('first account becomes admin, later ones are members', async () => {
   const s2 = { id: null };
   const member = await call('auth.register', { name: 'Teacher', email: 't@school.org', password: 'password1' }, s2);
   assert.equal(member.user.role, 'member');
+  await call('admin.users.approve', { id: member.user.id });
   await assert.rejects(call('admin.overview', {}, s2), /لمسؤول المنصة/);
+});
+
+test('new accounts wait for approval before they can use the platform', async () => {
+  const { core, call, session } = memoryCore();
+  await core.ensureSeed();
+  const owner = await call('auth.register', { name: 'Owner', email: 'o@x.org', password: 'password1' });
+  assert.equal(owner.user.status, 'active', 'the first account is never pending');
+  const t = { id: null };
+  const reg = await call('auth.register', { name: 'New Teacher', email: 'new@x.org', password: 'password1' }, t);
+  assert.equal(reg.user.status, 'pending');
+  assert.ok(t.id, 'a pending account is signed in so it can see the waiting screen');
+  const me = await call('auth.me', {}, t);
+  assert.equal(me.user.status, 'pending');
+  await assert.rejects(call('me.state', {}, t), (err) => err.code === 'pending_approval' && err.status === 403);
+  await assert.rejects(call('progress.set', { courseId: 'google-genai-educators', status: 'saved' }, t), (err) => err.code === 'pending_approval');
+  // Signing out and in again does not get around it.
+  await call('auth.logout', {}, t);
+  await call('auth.login', { email: 'new@x.org', password: 'password1' }, t);
+  await assert.rejects(call('me.state', {}, t), (err) => err.code === 'pending_approval');
+
+  const cat = await call('catalog.get', {}, session);
+  assert.equal(cat.community.members, 1, 'pending accounts are not counted as members');
+  assert.equal(cat.community.pending, 1, 'admins see how many are waiting');
+  const pub = await call('catalog.get', {}, t);
+  assert.equal(pub.community.pending, undefined, 'only admins see the waiting count');
+  assert.equal(pub.settings.requireApproval, true);
+  const ov = await call('admin.overview', {}, session);
+  assert.equal(ov.users, 1);
+  assert.equal(ov.pendingUsers, 1);
+  const list = await call('admin.users.list', {}, session);
+  assert.equal(list.users[0].status, 'pending', 'waiting accounts come first');
+
+  await assert.rejects(call('admin.users.approve', { id: reg.user.id }, t), (err) => err.code === 'pending_approval');
+  await call('admin.users.approve', { id: reg.user.id }, session);
+  const state = await call('me.state', {}, t);
+  assert.deepEqual(state.progress, []);
+  assert.equal((await call('admin.overview', {}, session)).pendingUsers, 0);
+});
+
+test('approval can be turned off, and existing accounts stay approved', async () => {
+  const { core, db, call } = memoryCore();
+  await core.ensureSeed();
+  await call('auth.register', { name: 'Owner', email: 'o@x.org', password: 'password1' });
+  const legacy = { id: 'old-user', name: 'Old Member', email: 'old@x.org', role: 'member', passHash: 'h:password1', passSalt: 's' };
+  db.put('users', legacy);
+  const old = { id: null };
+  await call('auth.login', { email: 'old@x.org', password: 'password1' }, old);
+  await call('me.state', {}, old);
+  await call('admin.settings.save', { settings: { requireApproval: false } });
+  const reg = await call('auth.register', { name: 'Open Signup', email: 'open@x.org', password: 'password1' }, { id: null });
+  assert.equal(reg.user.status, 'active');
+  assert.equal((await call('catalog.get')).settings.requireApproval, false);
+});
+
+test('making a pending account an admin also approves it', async () => {
+  const { core, call } = memoryCore();
+  await core.ensureSeed();
+  await call('auth.register', { name: 'Owner', email: 'o@x.org', password: 'password1' });
+  const t = { id: null };
+  const reg = await call('auth.register', { name: 'Deputy', email: 'd@x.org', password: 'password1' }, t);
+  await call('admin.users.update', { id: reg.user.id, role: 'admin' });
+  await call('admin.overview', {}, t);
 });
 
 test('join code is required once set', async () => {

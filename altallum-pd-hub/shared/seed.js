@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS = {
   cpdGoalHours: 30,
   showLeaderboard: true,
   requireLogin: false,
+  requireApproval: true,
   monthlyChallenge: {
     title: 'تحدي ديسمبر: الذكاء الاصطناعي في صفي',
     body: 'أكمل دورة واحدة من فئة "الذكاء الاصطناعي في التعليم" قبل نهاية الشهر، واكتب في سجل التأمل فكرة واحدة طبّقتها مع طلابك.',

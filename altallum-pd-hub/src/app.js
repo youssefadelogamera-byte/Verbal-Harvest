@@ -32,7 +32,10 @@ const app = {
     return this.store.call(method, params);
   },
   isAdmin() {
-    return !!this.user && this.user.role === 'admin';
+    return !!this.user && this.user.role === 'admin' && this.user.status !== 'pending';
+  },
+  isPending() {
+    return !!this.user && this.user.status === 'pending';
   },
   stats() {
     return computeStats([...this.progress.values()], this.courseMap, this.catalog.paths);
@@ -63,7 +66,7 @@ const app = {
     this.user = user;
     this.progress = new Map();
     this.assignments = [];
-    if (user) {
+    if (user && user.status !== 'pending') {
       const st = await this.call('me.state');
       for (const p of st.progress) this.progress.set(p.courseId, p);
       this.assignments = st.assignments;
@@ -131,7 +134,9 @@ async function render({ scroll } = {}) {
   const s = app.catalog.settings || {};
   let html;
   let after = null;
-  if (s.requireLogin && !app.user && r.name !== 'about') {
+  if (app.isPending() && r.name !== 'about') {
+    html = Auth.renderPending(app);
+  } else if (s.requireLogin && !app.user && r.name !== 'about') {
     html = Auth.renderGate(app);
   } else if (!r.def) {
     html = notFound();
@@ -187,6 +192,12 @@ function langButton(cls = '') {
   return `<button class="lang-btn ${cls}" data-action="lang" data-lang="${next}" lang="${next}" aria-label="${isAr() ? 'Switch the interface to English' : 'غيّر لغة الواجهة إلى العربية'}">${icon('globe', 18)}<span>${isAr() ? 'English' : 'العربية'}</span></button>`;
 }
 
+// Number of sign-ups waiting for approval, shown next to Admin.
+function pendingCount() {
+  const n = app.catalog.community?.pending || 0;
+  return n ? ` <span class="nav-count" aria-label="${L(`${n} waiting for approval`, `${n} بانتظار الموافقة`)}">${n}</span>` : '';
+}
+
 function renderHeader() {
   const s = app.catalog.settings || {};
   const u = app.user;
@@ -203,8 +214,8 @@ function renderHeader() {
         <button class="nav-btn mega-trigger" data-action="mega-toggle" aria-expanded="false" aria-controls="mega" ${certsOn ? 'aria-current="page"' : ''}>${L('Certificates', 'الشهادات')}${icon('chevD', 16, 'nav-caret')}</button>
         ${navLink('#/explore', L('Courses', 'الدورات'), ['explore'])}
         ${navLink('#/paths', L('Paths', 'المسارات'), ['paths', 'path', 'pathCert'])}
-        ${u ? navLink('#/me', L('My learning', 'تعلّمي'), ['me', 'record']) : ''}
-        ${app.isAdmin() ? navLink('#/admin', L('Admin', 'الإدارة'), ['admin']) : ''}
+        ${u && !app.isPending() ? navLink('#/me', L('My learning', 'تعلّمي'), ['me', 'record']) : ''}
+        ${app.isAdmin() ? navLink('#/admin', `${L('Admin', 'الإدارة')}${pendingCount()}`, ['admin']) : ''}
       </nav>
       <form class="header-search" role="search" data-form="search">
         ${icon('search', 18)}
@@ -219,9 +230,13 @@ function renderHeader() {
                 <button class="user-btn" data-action="menu-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="umenu" aria-label="${L('My account', 'حسابي')}">${avatar(u.name, 40)}</button>
                 <div class="menu" id="umenu">
                   <div class="menu-head"><strong>${esc(u.name)}</strong><small class="en" dir="ltr">${esc(u.email)}</small></div>
-                  <a href="#/me">${icon('dashboard', 18)}${L('My learning', 'لوحة تعلّمي')}</a>
+                  ${
+                    app.isPending()
+                      ? ''
+                      : `<a href="#/me">${icon('dashboard', 18)}${L('My learning', 'لوحة تعلّمي')}</a>
                   <a href="#/me?tab=profile">${icon('user', 18)}${L('My profile', 'ملفي الشخصي')}</a>
-                  <a href="#/me/record">${icon('print', 18)}${L('Professional development record', 'سجل التطوير المهني')}</a>
+                  <a href="#/me/record">${icon('print', 18)}${L('Professional development record', 'سجل التطوير المهني')}</a>`
+                  }
                   ${app.isAdmin() ? `<a href="#/admin">${icon('sliders', 18)}${L('Admin panel', 'لوحة الإدارة')}</a>` : ''}
                   <button data-action="logout">${icon('logout', 18)}${L('Sign out', 'تسجيل الخروج')}</button>
                 </div>
@@ -414,6 +429,11 @@ const ACTIONS = {
     closeMenus();
     menu.classList.toggle('open', open);
     el.setAttribute('aria-expanded', String(open));
+  },
+  'pending-check': async () => {
+    await app.onAuthChange();
+    if (app.isPending()) toast(L('Not approved yet. Try again later.', 'لم تتم الموافقة بعد. حاول لاحقًا.'));
+    else toast(L('Your account is approved. Welcome!', 'تمت الموافقة على حسابك. أهلًا بك!'));
   },
   logout: async () => {
     await app.call('auth.logout');

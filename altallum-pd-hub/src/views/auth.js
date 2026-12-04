@@ -41,6 +41,14 @@ function authForm(app, mode, message = '') {
           ? `<label class="field"><span>${L('Join code', 'رمز الانضمام')}</span><input name="joinCode" required autocomplete="off"><small>${L('You get this code from the school’s training lead.', 'رمز تحصل عليه من مسؤول التدريب في المدرسة.')}</small></label>`
           : ''
       }
+      ${
+        s.requireApproval && !first
+          ? `<p class="hint approval-note">${icon('shield', 18)}<span>${L(
+              `${esc(owner)} checks every new account. You can use the platform once yours is approved.`,
+              `يراجع ${esc(owner)} كل حساب جديد، وتستطيع استخدام المنصة بعد الموافقة على حسابك.`
+            )}</span></p>`
+          : ''
+      }
       <button class="btn btn-accent btn-block" type="submit">${L('Create account', 'أنشئ الحساب')}</button>
       ${local ? `<p class="hint" style="text-align:center;margin:12px 0 0">${L('Preview copy: the account is kept in this browser only.', 'نسخة المعاينة: يُحفظ الحساب في هذا المتصفح فقط.')}</p>` : ''}
     </form>
@@ -59,6 +67,28 @@ export function renderGate(app, message = '') {
     `منصة ${s.platformName || ''} خاصة بمنسوبي ${s.schoolName || 'المدرسة'}. سجّل الدخول للمتابعة.`
   );
   return `<div class="gate"><div class="gate-card">${authForm(app, 'login', message || def)}</div></div>`;
+}
+
+// Shown instead of every page while an admin has not approved the account yet.
+export function renderPending(app) {
+  const s = app.catalog.settings;
+  const u = app.user;
+  const owner = st(s, 'ownerName') || L('the platform admin', 'مسؤول المنصة');
+  const school = isAr() ? s.schoolName : s.schoolNameEn || s.schoolName;
+  return `<div class="gate"><div class="gate-card pending-card">
+    <div class="auth-head"><img src="${LOGO}" alt=""><h2>${L('Your account is waiting for approval', 'حسابك بانتظار الموافقة')}</h2></div>
+    <p>${L(
+      `Thank you, ${esc(u.name)}. ${esc(owner)} checks every new account so that everyone here works at ${esc(school || 'the school')}. Once yours is approved, sign in as usual and start learning.`,
+      `شكرًا يا ${esc(u.name)}. يراجع ${esc(owner)} كل حساب جديد حتى يكون كل الأعضاء من منسوبي ${esc(s.schoolName || 'المدرسة')}. بعد الموافقة على حسابك ادخل كالمعتاد وابدأ التعلّم.`
+    )}</p>
+    <dl class="pending-facts">
+      <div><dt>${L('Name', 'الاسم')}</dt><dd>${esc(u.name)}</dd></div>
+      <div><dt>${L('Email', 'البريد')}</dt><dd class="en" dir="ltr">${esc(u.email)}</dd></div>
+    </dl>
+    <p class="hint">${L('If you used the wrong name or email, tell the training lead so they can decline this account, then sign up again.', 'إن كتبت الاسم أو البريد خطأً فأخبر مسؤول التدريب ليرفض هذا الحساب، ثم سجّل من جديد.')}</p>
+    <div class="form-actions" style="justify-content:center"><button class="btn btn-ghost" data-action="logout">${L('Sign out', 'تسجيل الخروج')}</button><button class="btn" data-action="pending-check">${icon('refresh', 16)}${L('Check again', 'تحقّق مرة أخرى')}</button></div>
+    ${designCredit(s, 'centered')}
+  </div></div>`;
 }
 
 export function openCelebration(app, { gained, badge, level, extraBadges }) {
@@ -112,6 +142,8 @@ export const forms = {
       user,
       user.role === 'admin'
         ? L('Your account is ready and you are the platform admin. Admin is in the top menu.', 'أنشأت حسابك، وأنت مسؤول المنصة. لوحة الإدارة في القائمة العلوية.')
+        : user.status === 'pending'
+        ? L('Account created. It is waiting for approval.', 'أنشأنا حسابك، وهو بانتظار الموافقة.')
         : L(`Welcome, ${user.name}! Start by saving your first course to your plan.`, `أهلًا بك يا ${user.name}! ابدأ بحفظ أول دورة في خطتك.`)
     );
   },

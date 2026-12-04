@@ -36,7 +36,7 @@ export async function render(app, route) {
   const tabs = TABS();
   const tab = tabs.some(([k]) => k === route.params[0]) ? route.params[0] : 'overview';
   const ov = await app.call('admin.overview');
-  const badge = { inbox: ov.openReports + ov.openSuggestions, certs: ov.totals.pendingCerts };
+  const badge = { users: ov.pendingUsers, inbox: ov.openReports + ov.openSuggestions, certs: ov.totals.pendingCerts };
   const body = await PANELS[tab](app, ov, route);
   return `<div class="wrap admin">
     <nav class="admin-nav" aria-label="${L('Admin sections', 'أقسام الإدارة')}">
@@ -150,10 +150,17 @@ const PANELS = {
               '<a href="#/admin/settings">Write your name and message</a> as colleagues should see them, and set the yearly hours goal.',
               '<a href="#/admin/settings">اكتب اسمك ورسالتك</a> كما تريد أن تظهر للزملاء، وحدّد هدف الساعات السنوي.'
             )}</li>
-            <li>${L(
-              'Set a <a href="#/admin/settings">join code</a> so only school staff can sign up.',
-              'ضع <a href="#/admin/settings">رمز انضمام</a> حتى لا يسجّل في المنصة إلا منسوبو المدرسة.'
-            )}</li>
+            <li>${
+              app.catalog.settings.requireApproval
+                ? L(
+                    'New accounts wait for your approval in <a href="#/admin/users">Users</a>, so only school staff get in.',
+                    'كل حساب جديد ينتظر موافقتك في <a href="#/admin/users">المستخدمون</a>، فلا يدخل إلا منسوبو المدرسة.'
+                  )
+                : L(
+                    'Set a <a href="#/admin/settings">join code</a> so only school staff can sign up.',
+                    'ضع <a href="#/admin/settings">رمز انضمام</a> حتى لا يسجّل في المنصة إلا منسوبو المدرسة.'
+                  )
+            }</li>
             <li><button class="link-btn" data-action="admin-invite">${L('Share the platform link', 'شارك رابط المنصة')}</button> ${L('with teachers and administrators.', 'مع المعلمين والإداريين.')}</li>
             <li>${L(
               '<a href="#/admin/assignments">Assign a path to the team</a>, such as “New teacher in a Cambridge school”.',
@@ -164,8 +171,14 @@ const PANELS = {
     const track = Object.keys(TRACKS)
       .map((k) => `<li style="justify-content:space-between"><span>${esc(trackName(k))}</span><strong>${fmtNum(ov.byTrack[k] || 0)}</strong></li>`)
       .join('');
+    const waiting = ov.pendingUsers
+      ? `<a class="approval-callout" href="#/admin/users">${icon('users', 22)}<span><strong>${L(
+          ov.pendingUsers === 1 ? '1 person is waiting for your approval' : `${fmtNum(ov.pendingUsers)} people are waiting for your approval`,
+          ov.pendingUsers === 1 ? 'شخص واحد ينتظر موافقتك' : `${fmtNum(ov.pendingUsers)} أشخاص ينتظرون موافقتك`
+        )}</strong><small>${L('Check that they work at the school, then approve them.', 'تأكد أنهم من منسوبي المدرسة، ثم وافق عليهم.')}</small></span>${icon(isAr() ? 'chevL' : 'chevR', 20)}</a>`
+      : '';
     return `<h1>${L('Overview', 'نظرة عامة')}</h1><p class="lead">${L(`Professional development at ${esc(school)}.`, `متابعة التطوير المهني في ${esc(school)}.`)}</p>
-      ${setup}
+      ${waiting}${setup}
       <div class="stat-tiles">
         <div class="stat hero-stat"><div class="stat-label">${L('Development hours the team has completed', 'ساعات تطوير مهني أنجزها الفريق')}</div><div class="stat-value">${fmtNum(t.hours)}</div><div class="stat-note">${L(`From ${nCourses(t.completed)} completed`, `من ${nCourses(t.completed)} مكتملة`)}</div></div>
         <div class="stat"><div class="stat-label">${L('Members', 'الأعضاء')}</div><div class="stat-value">${fmtNum(ov.users)}</div><div class="stat-note">${L(`${fmtNum(ov.active30)} active in the last 30 days`, `${fmtNum(ov.active30)} نشطون خلال 30 يومًا`)}</div></div>
@@ -210,8 +223,39 @@ const PANELS = {
   },
 
   async users(app) {
-    const { users } = await app.call('admin.users.list');
-    S.users = users;
+    const { users: all } = await app.call('admin.users.list');
+    S.users = all;
+    const pending = all.filter((u) => u.status === 'pending');
+    const users = all.filter((u) => u.status !== 'pending');
+    const approvalOn = app.catalog.settings.requireApproval;
+    const waiting = pending.length
+      ? `<section class="form-card approval-card" aria-labelledby="approval-h">
+          <h2 id="approval-h">${L('Waiting for your approval', 'بانتظار موافقتك')} <span class="count-pill">${fmtNum(pending.length)}</span></h2>
+          <p class="hint">${L(
+            'Check that each person works at the school. Approve lets them in. Decline deletes the account.',
+            'تأكد أن كل شخص من منسوبي المدرسة. «موافقة» تسمح له بالدخول، و«رفض» يحذف الحساب.'
+          )}</p>
+          <ul class="approval-list">${pending
+            .map((u) => {
+              const sub = u.subject ? catLabel(app, u.subject) : '';
+              const n = esc(u.name);
+              return `<li>
+                ${avatar(u.name, 40)}
+                <div class="approval-who"><strong>${n}</strong><small class="en" dir="ltr">${esc(u.email)}</small><small class="hint">${esc(trackName(u.track))}${sub ? `${sep()}${esc(sub)}` : ''}${sep()}${L('signed up', 'سجّل')} ${esc(fmtDate(u.createdAt))}</small></div>
+                <div class="approval-actions">
+                  <button class="btn btn-sm btn-ghost" data-action="admin-user-decline" data-id="${esc(u.id)}" aria-label="${L(`Decline ${n}`, `رفض ${n}`)}">${L('Decline', 'رفض')}</button>
+                  <button class="btn btn-sm" data-action="admin-user-approve" data-id="${esc(u.id)}" aria-label="${L(`Approve ${n}`, `موافقة على ${n}`)}">${icon('check', 16)}${L('Approve', 'موافقة')}</button>
+                </div>
+              </li>`;
+            })
+            .join('')}</ul>
+        </section>`
+      : approvalOn
+      ? `<p class="hint approval-note">${icon('shield', 18)}<span>${L(
+          'New accounts wait for your approval and appear here. You can change this in Settings.',
+          'الحسابات الجديدة تنتظر موافقتك وتظهر هنا. يمكنك تغيير ذلك من الإعدادات.'
+        )}</span></p>`
+      : '';
     const rows = users
       .map((u) => {
         const st = u.stats;
@@ -235,9 +279,10 @@ const PANELS = {
       })
       .join('');
     return `<h1>${L('Users', 'المستخدمون')}</h1><p class="lead">${L(
-      `${fmtNum(users.length)} members. Admins see the admin panel and manage content.`,
+      `${users.length === 1 ? '1 member' : `${fmtNum(users.length)} members`}. Admins see the admin panel and manage content.`,
       `${fmtNum(users.length)} عضو. المسؤولون يرون لوحة الإدارة ويديرون المحتوى.`
     )}</p>
+      ${waiting}
       <div class="toolbar">
         <input class="input" type="search" placeholder="${L('Search by name or email', 'ابحث بالاسم أو البريد')}" data-input="admin-filter-rows" aria-label="${L('Search users', 'ابحث في المستخدمين')}">
         <select class="input" style="max-width:200px" data-change="admin-filter-track" aria-label="${L('Filter by role', 'تصفية حسب الدور')}"><option value="">${L('All roles', 'كل الأدوار')}</option>${trackOptions()}</select>
@@ -302,7 +347,8 @@ const PANELS = {
   },
 
   async assignments(app) {
-    const [{ assignments }, { users }] = await Promise.all([app.call('admin.assignments.list'), app.call('admin.users.list')]);
+    const [{ assignments }, { users: all }] = await Promise.all([app.call('admin.assignments.list'), app.call('admin.users.list')]);
+    const users = all.filter((u) => u.status !== 'pending');
     S.users = users;
     const targetLabel = (t) => {
       if (!t || t.type === 'all') return L('All members', 'كل الأعضاء');
@@ -465,9 +511,13 @@ const PANELS = {
         </div>
         <div class="form-card"><h2>${L('Joining and privacy', 'الانضمام والخصوصية')}</h2>
           <label class="field"><span>${L('Join code', 'رمز الانضمام')}</span><input name="joinCode" value="${esc(s.joinCode || '')}" maxlength="60" autocomplete="off" placeholder="${L('For example: ALT2026', 'مثل: ALT2026')}"><small>${L(
-            'If you set a code, nobody can create an account without it. Leave it empty to keep sign-up open.',
-            'إن كتبت رمزًا فلن يستطيع أحد إنشاء حساب إلا به. اتركه فارغًا ليكون التسجيل مفتوحًا.'
+            'Optional. If you set a code, nobody can create an account without it.',
+            'اختياري. إن كتبت رمزًا فلن يستطيع أحد إنشاء حساب إلا به.'
           )}</small></label>
+          <label class="check"><input type="checkbox" name="requireApproval" ${s.requireApproval ? 'checked' : ''}>${L(
+            'Approve new accounts: people who sign up wait for an admin to approve them before they can use the platform',
+            'وافق على الحسابات الجديدة: من يسجّل ينتظر موافقة المسؤول قبل أن يستخدم المنصة'
+          )}</label>
           <label class="check"><input type="checkbox" name="requireLogin" ${s.requireLogin ? 'checked' : ''}>${L('Members only: ask people to sign in before they can browse courses', 'اجعل المنصة كلها للأعضاء فقط (يطلب الدخول قبل تصفّح الدورات)')}</label>
           <label class="check"><input type="checkbox" name="showLeaderboard" ${s.showLeaderboard ? 'checked' : ''}>${L('Show the leaderboard on the home page', 'اعرض لوحة الشرف في الصفحة الرئيسية')}</label>
           <label class="field" style="margin-top:10px;max-width:280px"><span>${L('Yearly development hours goal per member', 'هدف ساعات التطوير السنوي لكل عضو')}</span><input name="cpdGoalHours" type="number" min="0" max="500" value="${esc(s.cpdGoalHours)}"></label>
@@ -725,7 +775,12 @@ function inviteModal(app) {
     }
     <label class="field"><span>${L('Invitation text', 'نص الدعوة')}</span><textarea id="invite-text" readonly dir="auto" style="min-height:160px">${esc(text)}</textarea></label>
     ${
-      s.joinCode
+      s.requireApproval
+        ? `<p class="hint">${L(
+            'Anyone with the link can sign up, but nobody gets in until you approve them in <a href="#/admin/users" data-action="modal-close-go">Users</a>.',
+            'يستطيع أي شخص لديه الرابط التسجيل، لكن لا يدخل أحد حتى توافق عليه في <a href="#/admin/users" data-action="modal-close-go">المستخدمون</a>.'
+          )}</p>`
+        : s.joinCode
         ? ''
         : `<p class="hint">${L(
             'Anyone with the link can sign up. To limit it to school staff, set a <a href="#/admin/settings" data-action="modal-close-go">join code</a>.',
@@ -783,6 +838,27 @@ export const actions = {
       <form data-form="admin-reset" data-id="${esc(u.id)}"><div class="form-error" role="alert"></div>
       <label class="field"><span>${L('New password', 'كلمة المرور الجديدة')}</span><input name="password" minlength="8" required value="${esc(suggestPassword())}" dir="ltr" autocomplete="off"></label>
       <div class="form-actions"><button class="btn btn-ghost" type="button" data-action="modal-close">${L('Cancel', 'إلغاء')}</button><button class="btn" type="submit">${L('Save the password', 'احفظ كلمة المرور')}</button></div></form>`);
+  },
+  'admin-user-approve': async (app, el) => {
+    const u = S.users.find((x) => x.id === el.dataset.id);
+    if (!u) return;
+    el.disabled = true;
+    await app.call('admin.users.approve', { id: u.id });
+    toast(L(`${u.name} can now use the platform`, `يستطيع ${u.name} الآن استخدام المنصة`));
+    await refreshCatalog(app);
+  },
+  'admin-user-decline': async (app, el) => {
+    const u = S.users.find((x) => x.id === el.dataset.id);
+    if (!u) return;
+    const ok = await askConfirm(
+      L(`Decline ${u.name}?`, `رفض ${u.name}؟`),
+      L('Their account is deleted. If they are from the school, they can sign up again.', 'يُحذف الحساب. إن كان من منسوبي المدرسة فيستطيع التسجيل من جديد.'),
+      L('Decline', 'رفض')
+    );
+    if (!ok) return;
+    await app.call('admin.users.delete', { id: u.id });
+    toast(L('Account declined and deleted', 'رفضنا الحساب وحذفناه'));
+    await refreshCatalog(app);
   },
   'admin-user-del': async (app, el) => {
     const u = S.users.find((x) => x.id === el.dataset.id);
@@ -893,7 +969,7 @@ export const actions = {
         L('Hours this year', 'ساعات هذا العام'), L('Certificates', 'شهادات'), L('Checked certificates', 'شهادات موثّقة'), L('Points', 'النقاط'), L('Level', 'المستوى'), L('Last seen', 'آخر دخول'),
       ],
     ];
-    for (const u of users) {
+    for (const u of users.filter((x) => x.status !== 'pending')) {
       const st = u.stats;
       rows.push([u.name, u.email, trackName(u.track), u.subject ? catLabel(app, u.subject) : '', u.jobTitle || '', st.completed, st.hours, st.hoursThisYear, st.certs, st.verified, st.points, userLevelName(st.level), (u.lastSeen || '').slice(0, 10)]);
     }
@@ -1016,6 +1092,7 @@ export const forms = {
         designedBy: d.designedBy,
         joinCode: d.joinCode,
         requireLogin: d.requireLogin,
+        requireApproval: d.requireApproval,
         showLeaderboard: d.showLeaderboard,
         cpdGoalHours: Number(d.cpdGoalHours),
         monthlyChallenge: { title: d.chTitle, titleEn: d.chTitleEn, body: d.chBody, bodyEn: d.chBodyEn, category: d.chCategory },

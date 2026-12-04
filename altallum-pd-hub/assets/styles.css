@@ -2461,7 +2461,7 @@ textarea {
 /* ───────────── admin ───────────── */
 .admin {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 240px minmax(0, 1fr);
   gap: 28px;
   padding-block: 26px 60px;
   align-items: start;
@@ -2507,6 +2507,173 @@ textarea {
   padding: 0 8px;
   font-size: 0.78rem;
   line-height: 1.6;
+}
+
+/* ───── account approval ───── */
+.nav-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-inline-start: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--magenta);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+  vertical-align: 1px;
+}
+
+.approval-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.approval-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--indigo);
+}
+
+.approval-callout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border-radius: var(--r-md);
+  background: var(--warn-bg);
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid #f6d6a8;
+}
+
+.approval-callout > svg:first-child {
+  flex: none;
+  color: var(--warn);
+}
+
+.approval-callout span {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.approval-callout strong {
+  color: var(--ink);
+}
+
+.approval-callout small {
+  color: var(--muted);
+}
+
+.approval-callout:hover strong {
+  text-decoration: underline;
+}
+
+.approval-card {
+  border: 2px solid #f6d6a8;
+  background: #fffaf2;
+}
+
+.approval-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.count-pill {
+  background: var(--magenta);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+
+.approval-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.approval-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--r-sm);
+  background: #fff;
+  border: 1px solid var(--mist-2);
+}
+
+.approval-who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.approval-who small {
+  overflow-wrap: anywhere;
+}
+
+.approval-who .en {
+  justify-self: start; /* the email is left-to-right but sits under the name in Arabic too */
+}
+
+.approval-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .approval-list li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .approval-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+.pending-card p {
+  line-height: 1.75;
+}
+
+.pending-facts {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--mist);
+}
+
+.pending-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pending-facts dt {
+  color: var(--muted);
+}
+
+.pending-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.admin-main {
+  min-width: 0;
 }
 
 .admin-main h1 {
@@ -2717,6 +2884,7 @@ textarea {
 }
 
 .table-wrap {
+  position: relative; /* keeps the hidden column labels inside the scroll area on phones */
   overflow-x: auto;
   background: #fff;
   border: 1px solid var(--mist-2);
@@ -3543,7 +3711,7 @@ tr.is-hidden td {
     display: inline-grid !important;
   }
   .admin {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .admin-nav {
     position: static;
