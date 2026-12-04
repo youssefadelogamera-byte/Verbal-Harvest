@@ -2,13 +2,15 @@
 //   node server/server.js            → http://localhost:8080
 // Environment variables:
 //   PORT          port to listen on (default 8080)
-//   DATA_DIR      where the SQLite database is stored (default ./data)
+//   DATA_DIR      where the SQLite database is stored (default ./data). A leading ~ means the home folder:
+//                 on hosts that replace the app folder on each deploy (Hostinger), use ~/irtiqa-data.
 //   ADMIN_EMAIL   this email becomes an admin when it registers (the first account is always admin)
 //   COOKIE_SECURE set to 1 to force Secure cookies (set automatically behind an https proxy)
 
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
@@ -16,7 +18,8 @@ import { createCore, AppError, englishMessage } from '../shared/core.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 8080);
-const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(ROOT, 'data'));
+const DATA_DIR = path.resolve((process.env.DATA_DIR || path.join(ROOT, 'data')).replace(/^~(?=$|[\\/])/, os.homedir()));
+const DATA_OUTSIDE_APP = path.relative(ROOT, DATA_DIR).startsWith('..') || path.isAbsolute(path.relative(ROOT, DATA_DIR));
 const SESSION_DAYS = 30;
 const COOKIE = 'irtiqa_sid';
 
@@ -237,7 +240,8 @@ async function handleRpc(req, res) {
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/api/health') {
-    return send(res, 200, 'application/json', JSON.stringify({ ok: true, app: 'irtiqa', mode: 'server' }));
+    // dataOutsideApp: false means a redeploy that replaces the app folder would also replace the database.
+    return send(res, 200, 'application/json', JSON.stringify({ ok: true, app: 'irtiqa', mode: 'server', dataOutsideApp: DATA_OUTSIDE_APP }));
   }
   if (url.pathname === '/api/rpc') {
     if (req.method !== 'POST') return send(res, 405, 'text/plain', 'Method not allowed', { Allow: 'POST' });
@@ -250,4 +254,5 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, () => {
   console.log(`Irtiqa is running on http://localhost:${PORT}`);
   console.log(`Database: ${path.join(DATA_DIR, 'irtiqa.db')}`);
+  if (!process.env.DATA_DIR) console.log('Note: the database is inside the app folder. If your host replaces that folder on each deploy, set DATA_DIR=~/irtiqa-data.');
 });

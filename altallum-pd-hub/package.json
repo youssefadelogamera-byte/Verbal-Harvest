@@ -10,9 +10,11 @@
   "scripts": {
     "start": "node server/server.js",
     "test": "node --test tests/*.test.js",
-    "build:preview": "node scripts/build-preview.js"
+    "build:preview": "node scripts/build-preview.js",
+    "build:deploy": "node scripts/build-deploy.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
-  }
+  },
+  "main": "app.cjs"
 }
