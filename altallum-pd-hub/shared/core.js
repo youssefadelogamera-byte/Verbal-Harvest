@@ -3,14 +3,62 @@
 //   - in the browser when no server is available (preview mode, data in localStorage).
 // It never touches storage directly: it receives a small `db` adapter with all/get/put/del.
 
-import { seedData, COURSES as SEED_COURSES, PATHS as SEED_PATHS, VERIFIED } from './seed.js';
+import { seedData, COURSES as SEED_COURSES, PATHS as SEED_PATHS, CATEGORIES as SEED_CATEGORIES, DEFAULT_SETTINGS, EN_FIELDS, SEED_VERSION, VERIFIED } from './seed.js';
+
+// Every message is written in Arabic in the code; this table gives its English version.
+const EN_MESSAGES = {
+  'سجّل الدخول أولًا للمتابعة.': 'Sign in first to continue.',
+  'اختر دورة أو مسارًا.': 'Choose a course or a path.',
+  'اختر مجالًا واحدًا على الأقل.': 'Choose at least one field.',
+  'أضف دورة واحدة على الأقل إلى المسار.': 'Add at least one course to the path.',
+  'اكتب عنوان الدورة.': 'Enter the course title.',
+  'اكتب بريدًا إلكترونيًا صحيحًا.': 'Enter a valid email address.',
+  'رمز الانضمام غير صحيح. اطلبه من مسؤول التدريب في المدرسة.': 'That join code is not right. Ask the school’s training lead for it.',
+  'البريد أو كلمة المرور غير صحيحة.': 'The email or password is not right.',
+  'اكتب اسمك الكامل (حرفان على الأقل).': 'Enter your full name (at least 2 characters).',
+  'كلمة المرور الحالية غير صحيحة.': 'Your current password is not right.',
+  'طلب غير صالح.': 'Invalid request.',
+  'حالة غير معروفة.': 'Unknown status.',
+  'اكتب اسم الدورة المقترحة.': 'Enter the name of the course you suggest.',
+  'اكتب اسم المسار.': 'Enter the path name.',
+  'اكتب عنوان الإعلان.': 'Enter the announcement title.',
+  'أضف رابط الدورة (يبدأ بـ https://).': 'Add the course link (starting with https://).',
+  'رابط الدورة يجب أن يبدأ بـ https://': 'The course link must start with https://',
+  'رابط الشهادة يجب أن يبدأ بـ https://': 'The certificate link must start with https://',
+  'هذا البريد مسجّل بالفعل. سجّل الدخول بدلًا من ذلك.': 'This email already has an account. Sign in instead.',
+  'هذه الصفحة لمسؤول المنصة فقط.': 'This page is for the platform admin only.',
+  'لا يمكن إزالة صلاحية آخر مسؤول للمنصة.': 'You cannot remove the last admin of the platform.',
+  'الدورة غير موجودة.': 'That course does not exist.',
+  'هذه الدورة غير موجودة.': 'That course does not exist.',
+  'المسار غير موجود.': 'That path does not exist.',
+  'السجل غير موجود.': 'That record does not exist.',
+  'العنصر غير موجود.': 'That item does not exist.',
+  'المستخدم غير موجود.': 'That user does not exist.',
+  'تعذّر الاتصال بالخادم. تحقّق من الإنترنت وحاول مرة أخرى.': 'Could not reach the server. Check your internet connection and try again.',
+  'محاولات كثيرة. انتظر عشر دقائق ثم حاول مرة أخرى.': 'Too many attempts. Wait ten minutes, then try again.',
+  'لا يمكنك حذف حسابك من هنا.': 'You cannot delete your own account here.',
+  'لا يمكنك إزالة صلاحياتك بنفسك.': 'You cannot remove your own admin rights.',
+  'استجابة غير متوقعة من الخادم.': 'Unexpected response from the server.',
+  'حجم الطلب كبير جدًا.': 'The request is too large.',
+  'طلب غير معروف.': 'Unknown request.',
+  'كلمة المرور 8 أحرف على الأقل.': 'The password needs at least 8 characters.',
+  'كلمة المرور الجديدة 8 أحرف على الأقل.': 'The new password needs at least 8 characters.',
+  'كلمة المرور طويلة جدًا.': 'The password is too long.',
+  'حدث خطأ غير متوقع في الخادم. حاول مرة أخرى.': 'Something went wrong on the server. Try again.',
+  'حدث خطأ.': 'Something went wrong.',
+};
 
 export class AppError extends Error {
-  constructor(code, message, status = 400) {
+  constructor(code, message, status = 400, messageEn = '') {
     super(message);
     this.code = code;
     this.status = status;
+    this.messageEn = messageEn || EN_MESSAGES[message] || message;
   }
+}
+
+export function englishMessage(message) {
+  return EN_MESSAGES[message] || message;
 }
 
 export const TRACKS = {
@@ -18,44 +66,54 @@ export const TRACKS = {
   admin_staff: 'إداري/ة',
   leader: 'قيادة مدرسية',
 };
+export const TRACKS_EN = {
+  teacher: 'Teacher',
+  admin_staff: 'Administrative staff',
+  leader: 'School leadership',
+};
 
 export const STATUS_LABELS = {
   saved: 'في خطتي',
   in_progress: 'أتعلّمها الآن',
   completed: 'أكملتها',
 };
+export const STATUS_LABELS_EN = {
+  saved: 'In my plan',
+  in_progress: 'Learning now',
+  completed: 'Completed',
+};
 
 export const CERT_TYPES = {
-  free: { label: 'شهادة مجانية', short: 'شهادة مجانية' },
-  badge: { label: 'شارة رقمية مجانية', short: 'شارة مجانية' },
-  exam: { label: 'تدريب مجاني واعتماد برسوم رمزية', short: 'اعتماد برسوم رمزية' },
-  paid: { label: 'دراسة مجانية والشهادة اختيارية برسوم', short: 'الشهادة اختيارية' },
-  none: { label: 'مورد رسمي مجاني بلا شهادة', short: 'مورد مجاني' },
+  free: { label: 'شهادة مجانية', short: 'شهادة مجانية', labelEn: 'Free certificate', shortEn: 'Free certificate' },
+  badge: { label: 'شارة رقمية مجانية', short: 'شارة مجانية', labelEn: 'Free digital badge', shortEn: 'Free badge' },
+  exam: { label: 'تدريب مجاني واعتماد برسوم رمزية', short: 'اعتماد برسوم رمزية', labelEn: 'Free training, low-fee certification exam', shortEn: 'Low-fee certification' },
+  paid: { label: 'دراسة مجانية والشهادة اختيارية برسوم', short: 'الشهادة اختيارية', labelEn: 'Free to study, optional paid certificate', shortEn: 'Optional paid certificate' },
+  none: { label: 'مورد رسمي مجاني بلا شهادة', short: 'مورد مجاني', labelEn: 'Free official resource, no certificate', shortEn: 'Free resource' },
 };
 
 export const LEVELS = [
-  { min: 0, name: 'بداية الرحلة' },
-  { min: 60, name: 'مستكشف' },
-  { min: 200, name: 'متعلّم نشط' },
-  { min: 450, name: 'ممارس متميز' },
-  { min: 800, name: 'خبير تطوير' },
-  { min: 1300, name: 'سفير التعلّم' },
+  { min: 0, name: 'بداية الرحلة', nameEn: 'Getting started' },
+  { min: 60, name: 'مستكشف', nameEn: 'Explorer' },
+  { min: 200, name: 'متعلّم نشط', nameEn: 'Active learner' },
+  { min: 450, name: 'ممارس متميز', nameEn: 'Skilled practitioner' },
+  { min: 800, name: 'خبير تطوير', nameEn: 'Development expert' },
+  { min: 1300, name: 'سفير التعلّم', nameEn: 'Learning ambassador' },
 ];
 
 export const POINTS = { started: 10, completed: 50, cert: 20, verified: 30, reflection: 15, path: 100 };
 
 export const BADGES = [
-  { id: 'first-step', name: 'أول خطوة', desc: 'بدأت أول دورة', icon: 'flag' },
-  { id: 'finisher', name: 'المنجز', desc: 'أكملت أول دورة', icon: 'check' },
-  { id: 'five', name: 'خماسي الإنجاز', desc: 'أكملت 5 دورات', icon: 'star' },
-  { id: 'ten', name: 'نجم التطوير', desc: 'أكملت 10 دورات', icon: 'trophy' },
-  { id: 'ai-explorer', name: 'مستكشف الذكاء الاصطناعي', desc: 'أكملت دورتين في الذكاء الاصطناعي', icon: 'spark' },
-  { id: 'guardian', name: 'حارس الأمان', desc: 'أكملت دورة في الرفاه وحماية الطفل', icon: 'shield' },
-  { id: 'reflective', name: 'الممارس المتأمل', desc: 'كتبت 3 تأملات فيما تعلمته', icon: 'pen' },
-  { id: 'certified', name: 'جامع الشهادات', desc: 'أضفت 3 شهادات', icon: 'medal' },
-  { id: 'pathfinder', name: 'صاحب مسار', desc: 'أكملت مسارًا تعليميًا كاملًا', icon: 'route' },
-  { id: 'polymath', name: 'متعدد المهارات', desc: 'أكملت دورات في 4 مجالات مختلفة', icon: 'grid' },
-  { id: 'cambridge', name: 'سفير كامبريدج', desc: 'أكملت موردين أو دورتين من كامبريدج', icon: 'crown' },
+  { id: 'first-step', name: 'أول خطوة', desc: 'بدأت أول دورة', nameEn: 'First step', descEn: 'Started your first course', icon: 'flag' },
+  { id: 'finisher', name: 'المنجز', desc: 'أكملت أول دورة', nameEn: 'Finisher', descEn: 'Completed your first course', icon: 'check' },
+  { id: 'five', name: 'خماسي الإنجاز', desc: 'أكملت 5 دورات', nameEn: 'High five', descEn: 'Completed 5 courses', icon: 'star' },
+  { id: 'ten', name: 'نجم التطوير', desc: 'أكملت 10 دورات', nameEn: 'Development star', descEn: 'Completed 10 courses', icon: 'trophy' },
+  { id: 'ai-explorer', name: 'مستكشف الذكاء الاصطناعي', desc: 'أكملت دورتين في الذكاء الاصطناعي', nameEn: 'AI explorer', descEn: 'Completed 2 courses in AI', icon: 'spark' },
+  { id: 'guardian', name: 'حارس الأمان', desc: 'أكملت دورة في الرفاه وحماية الطفل', nameEn: 'Guardian', descEn: 'Completed a course in wellbeing and safeguarding', icon: 'shield' },
+  { id: 'reflective', name: 'الممارس المتأمل', desc: 'كتبت 3 تأملات فيما تعلمته', nameEn: 'Reflective practitioner', descEn: 'Wrote 3 reflections on what you learned', icon: 'pen' },
+  { id: 'certified', name: 'جامع الشهادات', desc: 'أضفت 3 شهادات', nameEn: 'Certificate collector', descEn: 'Added 3 certificates', icon: 'medal' },
+  { id: 'pathfinder', name: 'صاحب مسار', desc: 'أكملت مسارًا تعليميًا كاملًا', nameEn: 'Pathfinder', descEn: 'Completed a whole learning path', icon: 'route' },
+  { id: 'polymath', name: 'متعدد المهارات', desc: 'أكملت دورات في 4 مجالات مختلفة', nameEn: 'Polymath', descEn: 'Completed courses in 4 different fields', icon: 'grid' },
+  { id: 'cambridge', name: 'سفير كامبريدج', desc: 'أكملت موردين أو دورتين من كامبريدج', nameEn: 'Cambridge ambassador', descEn: 'Completed 2 Cambridge courses or resources', icon: 'crown' },
 ];
 
 // ─────────── helpers ───────────
@@ -192,9 +250,50 @@ export function createCore(env) {
     return (await db.get('settings', 'main')) || seedData().settings;
   }
 
+  // Adds the English text of the default content to data saved before it existed. It only fills
+  // fields that are empty, so nothing the admin wrote is replaced.
+  async function upgradeContent(s) {
+    const fill = (target, source, fields) => {
+      let changed = false;
+      for (const f of fields) {
+        const empty = target[f] === undefined || target[f] === '' || (Array.isArray(target[f]) && !target[f].length);
+        if (empty && source[f] !== undefined) {
+          target[f] = structuredClone(source[f]);
+          changed = true;
+        }
+      }
+      return changed;
+    };
+    const seedCourses = new Map(SEED_COURSES.map((c) => [c.id, c]));
+    for (const c of await db.all('courses')) {
+      const src = seedCourses.get(c.id);
+      if (src && fill(c, src, EN_FIELDS.course)) await db.put('courses', c);
+    }
+    const seedPaths = new Map(SEED_PATHS.map((p) => [p.id, p]));
+    for (const p of await db.all('paths')) {
+      const src = seedPaths.get(p.id);
+      if (src && fill(p, src, EN_FIELDS.path)) await db.put('paths', p);
+    }
+    fill(s, DEFAULT_SETTINGS, EN_FIELDS.settings);
+    const seedCats = new Map(SEED_CATEGORIES.map((c) => [c.id, c]));
+    for (const cat of s.categories || []) {
+      const src = seedCats.get(cat.id);
+      if (src) fill(cat, src, EN_FIELDS.category);
+      else if (!cat.nameEn && cat.en) cat.nameEn = cat.en;
+    }
+    const ch = s.monthlyChallenge;
+    const dch = DEFAULT_SETTINGS.monthlyChallenge;
+    if (ch && ch.title === dch.title && !ch.titleEn) Object.assign(ch, { titleEn: dch.titleEn, bodyEn: dch.bodyEn });
+    s.seedVersion = SEED_VERSION;
+    await db.put('settings', s);
+  }
+
   async function ensureSeed() {
     const existing = await db.get('settings', 'main');
-    if (existing) return false;
+    if (existing) {
+      if ((existing.seedVersion || 1) < SEED_VERSION) await upgradeContent(existing);
+      return false;
+    }
     const seed = seedData();
     await db.put('settings', seed.settings);
     for (const c of seed.courses) await db.put('courses', c);
@@ -260,6 +359,9 @@ export function createCore(env) {
     c.platform = str(input.platform, 120);
     c.summary = str(input.summary, 1200);
     c.certNote = str(input.certNote, 600);
+    c.summaryEn = str(input.summaryEn, 1200);
+    c.certNoteEn = str(input.certNoteEn, 600);
+    c.outcomesEn = (Array.isArray(input.outcomesEn) ? input.outcomesEn : []).map((x) => str(x, 200)).filter(Boolean).slice(0, 8);
     c.image = safeUrl(input.image);
     c.cats = (Array.isArray(input.cats) ? input.cats : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 6);
     if (!c.cats.length) throw new AppError('bad_cats', 'اختر مجالًا واحدًا على الأقل.');
@@ -434,7 +536,7 @@ export function createCore(env) {
       const rows = users
         .map((u) => {
           const st = computeStats(byUser.get(u.id) || [], cmap, paths);
-          return { id: u.id, name: u.name, track: u.track, subject: u.subject, points: st.points, completed: st.completed, level: st.level.name, badges: st.badges.length };
+          return { id: u.id, name: u.name, track: u.track, subject: u.subject, points: st.points, completed: st.completed, level: st.level.name, levelIndex: st.level.index, badges: st.badges.length };
         })
         .filter((r) => r.points > 0)
         .sort((a, b) => b.points - a.points || b.completed - a.completed)
@@ -633,12 +735,15 @@ export function createCore(env) {
         ...(existing || {}),
         title: str(input.title, 120),
         summary: str(input.summary, 600),
+        titleEn: str(input.titleEn, 120),
+        summaryEn: str(input.summaryEn, 600),
         aud: (Array.isArray(input.aud) ? input.aud : []).filter((x) => x === 'teachers' || x === 'admins'),
         icon: str(input.icon, 20) || 'route',
         c1: /^#[0-9a-fA-F]{6}$/.test(input.c1 || '') ? input.c1 : '#24008A',
         c2: /^#[0-9a-fA-F]{6}$/.test(input.c2 || '') ? input.c2 : '#E5096F',
         courses: (Array.isArray(input.courses) ? input.courses : []).map((x) => str(x, 80)).filter((id) => cmap.has(id)),
       };
+      if (!path.title && path.titleEn) path.title = path.titleEn;
       if (!path.title) throw new AppError('bad_title', 'اكتب اسم المسار.');
       if (!path.courses.length) throw new AppError('bad_courses', 'أضف دورة واحدة على الأقل إلى المسار.');
       if (!path.aud.length) path.aud = ['teachers'];
@@ -661,14 +766,17 @@ export function createCore(env) {
       needAdmin(ctx);
       const s = await settings();
       const i = p.settings || {};
-      const textFields = { platformName: 60, platformTagline: 160, schoolName: 120, schoolNameEn: 120, ownerName: 80, ownerTitle: 120, ownerMessage: 1200, joinCode: 60, designedBy: 80 };
+      const textFields = {
+        platformName: 60, platformTagline: 160, schoolName: 120, schoolNameEn: 120, ownerName: 80, ownerTitle: 120, ownerMessage: 1200, joinCode: 60, designedBy: 80,
+        platformNameEn: 60, platformTaglineEn: 160, ownerNameEn: 80, ownerTitleEn: 120, ownerMessageEn: 1200,
+      };
       for (const [k, max] of Object.entries(textFields)) if (i[k] !== undefined) s[k] = str(i[k], max);
       if (i.cpdGoalHours !== undefined) s.cpdGoalHours = num(i.cpdGoalHours, 0, 500, 30);
       if (i.showLeaderboard !== undefined) s.showLeaderboard = !!i.showLeaderboard;
       if (i.requireLogin !== undefined) s.requireLogin = !!i.requireLogin;
       if (i.monthlyChallenge !== undefined) {
         const m = i.monthlyChallenge || {};
-        s.monthlyChallenge = { title: str(m.title, 160), body: str(m.body, 800), category: str(m.category, 40) };
+        s.monthlyChallenge = { title: str(m.title, 160), body: str(m.body, 800), titleEn: str(m.titleEn, 160), bodyEn: str(m.bodyEn, 800), category: str(m.category, 40) };
       }
       if (!s.platformName) s.platformName = 'ارتقاء';
       await db.put('settings', s);
@@ -815,7 +923,7 @@ export function createCore(env) {
       if (Array.isArray(data.paths)) {
         for (const raw of data.paths.slice(0, 200)) {
           if (!raw || !raw.id || !raw.title || !Array.isArray(raw.courses)) continue;
-          await db.put('paths', { id: str(raw.id, 80), title: str(raw.title, 120), summary: str(raw.summary, 600), aud: raw.aud || ['teachers'], icon: str(raw.icon, 20), c1: raw.c1, c2: raw.c2, courses: raw.courses.map((x) => str(x, 80)), order: num(raw.order, 0, 1000, 99) });
+          await db.put('paths', { id: str(raw.id, 80), title: str(raw.title, 120), summary: str(raw.summary, 600), titleEn: str(raw.titleEn, 120), summaryEn: str(raw.summaryEn, 600), aud: raw.aud || ['teachers'], icon: str(raw.icon, 20), c1: raw.c1, c2: raw.c2, courses: raw.courses.map((x) => str(x, 80)), order: num(raw.order, 0, 1000, 99) });
         }
       }
       if (data.settings && typeof data.settings === 'object') await M['admin.settings.save']({ settings: data.settings }, ctx);

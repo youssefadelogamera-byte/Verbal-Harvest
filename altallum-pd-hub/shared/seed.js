@@ -2,7 +2,10 @@
 // The admin can edit all of it from the admin panel; this file is only the starting point.
 // Last checked against the providers' own pages: December 2026.
 
-export const SEED_VERSION = 1;
+import { SETTINGS_EN, GROUPS_EN, PATHS_EN, COURSES_EN } from './seed-en.js';
+
+// 2: every item carries English text too (…En fields).
+export const SEED_VERSION = 2;
 export const VERIFIED = '2026-12';
 
 export const DEFAULT_SETTINGS = {
@@ -23,18 +26,25 @@ export const DEFAULT_SETTINGS = {
     title: 'تحدي ديسمبر: الذكاء الاصطناعي في صفي',
     body: 'أكمل دورة واحدة من فئة "الذكاء الاصطناعي في التعليم" قبل نهاية الشهر، واكتب في سجل التأمل فكرة واحدة طبّقتها مع طلابك.',
     category: 'ai',
+    titleEn: SETTINGS_EN.challengeEn.title,
+    bodyEn: SETTINGS_EN.challengeEn.body,
   },
+  platformNameEn: SETTINGS_EN.platformNameEn,
+  platformTaglineEn: SETTINGS_EN.platformTaglineEn,
+  ownerNameEn: SETTINGS_EN.ownerNameEn,
+  ownerTitleEn: SETTINGS_EN.ownerTitleEn,
+  ownerMessageEn: SETTINGS_EN.ownerMessageEn,
 };
 
 // Audience groups shown on the home page and in filters.
-export const GROUPS = [
+const RAW_GROUPS = [
   { id: 'teach', name: 'مهارات التدريس', hint: 'لكل المعلمين مهما كان التخصص' },
   { id: 'subjects', name: 'المواد الدراسية', hint: 'دورات مرتبطة بمادتك' },
   { id: 'admin', name: 'القيادة والإدارة', hint: 'للإداريين والقيادات المدرسية' },
 ];
 
 // c1/c2 are the two brand colours used to paint the course covers of the category.
-export const CATEGORIES = [
+const RAW_CATEGORIES = [
   { id: 'ai', name: 'الذكاء الاصطناعي في التعليم', en: 'AI in Education', group: 'teach', icon: 'spark', c1: '#24008A', c2: '#B5179E' },
   { id: 'edtech', name: 'التكنولوجيا في التعليم', en: 'EdTech', group: 'teach', icon: 'laptop', c1: '#0A7FD0', c2: '#24008A' },
   { id: 'pedagogy', name: 'استراتيجيات التدريس', en: 'Pedagogy', group: 'teach', icon: 'bulb', c1: '#F28A00', c2: '#E5096F' },
@@ -63,7 +73,7 @@ export const CATEGORIES = [
 // kind: 'course' | 'collection' (a provider catalogue with several courses) | 'resource'
 // aud:  'teachers' | 'admins'
 // level: 1 beginner, 2 intermediate, 3 advanced
-export const COURSES = [
+const RAW_COURSES = [
   // ───────────── AI in education ─────────────
   {
     id: 'google-genai-educators',
@@ -877,7 +887,7 @@ export const COURSES = [
 ];
 
 // Learning paths: an ordered list of course ids. Order matters: it is the suggested sequence.
-export const PATHS = [
+const RAW_PATHS = [
   {
     id: 'new-cambridge-teacher',
     title: 'المعلم الجديد في مدرسة كامبريدج',
@@ -942,6 +952,22 @@ export const PATHS = [
     courses: ['pmi-kickoff', 'hp-life', 'excel-essentials', 'cisco-intro-cyber', 'hubspot-inbound'],
   },
 ];
+
+export const GROUPS = RAW_GROUPS.map((g) => ({ ...g, nameEn: GROUPS_EN[g.id]?.name || '', hintEn: GROUPS_EN[g.id]?.hint || '' }));
+export const CATEGORIES = RAW_CATEGORIES.map((c) => ({ ...c, nameEn: c.en }));
+export const COURSES = RAW_COURSES.map((c) => {
+  const en = COURSES_EN[c.id] || {};
+  return { ...c, summaryEn: en.summary || '', certNoteEn: en.certNote || '', outcomesEn: en.outcomes || [] };
+});
+export const PATHS = RAW_PATHS.map((p) => ({ ...p, titleEn: PATHS_EN[p.id]?.title || '', summaryEn: PATHS_EN[p.id]?.summary || '' }));
+
+// The English fields of the default content, used to add English to data saved before version 2.
+export const EN_FIELDS = {
+  course: ['summaryEn', 'certNoteEn', 'outcomesEn'],
+  path: ['titleEn', 'summaryEn'],
+  category: ['nameEn'],
+  settings: ['platformNameEn', 'platformTaglineEn', 'ownerNameEn', 'ownerTitleEn', 'ownerMessageEn'],
+};
 
 export function seedData() {
   return {

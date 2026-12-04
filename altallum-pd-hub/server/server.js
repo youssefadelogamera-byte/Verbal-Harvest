@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { createCore, AppError } from '../shared/core.js';
+import { createCore, AppError, englishMessage } from '../shared/core.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 8080);
@@ -229,7 +229,8 @@ async function handleRpc(req, res) {
     if (!known) console.error(err);
     const status = known ? err.status : err instanceof SyntaxError ? 400 : 500;
     const message = known ? err.message : 'حدث خطأ غير متوقع في الخادم. حاول مرة أخرى.';
-    send(res, status, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: { code: known ? err.code : 'server_error', message } }), extraHeaders);
+    const messageEn = known ? err.messageEn : englishMessage(message);
+    send(res, status, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: { code: known ? err.code : 'server_error', message, messageEn } }), extraHeaders);
   }
 }
 

@@ -1,5 +1,6 @@
 // Small UI helpers shared by all views: escaping, icons, generated course covers, formatting.
-import { CERT_TYPES, STATUS_LABELS, TRACKS } from '../shared/core.js';
+import { CERT_TYPES, STATUS_LABELS, STATUS_LABELS_EN, TRACKS, TRACKS_EN, LEVELS } from '../shared/core.js';
+import { L, isAr, locale, tx } from './i18n.js';
 
 // The single-file preview build defines window.IRTIQA_LOGO (the logo as a data URI).
 export const LOGO = (typeof window !== 'undefined' && window.IRTIQA_LOGO) || 'assets/logo.png';
@@ -134,7 +135,7 @@ export function cover(course, catMap, { size = 'card' } = {}) {
   const w = 150 + ((h >> 5) % 50);
   const raw = String(course.provider || '');
   const provider = esc(raw.length > 34 ? raw.slice(0, 32).trim() + '…' : raw);
-  return `<svg class="cover-svg" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(course.titleAr || course.title)}">
+  return `<svg class="cover-svg" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(tx(course, 'title'))}">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${cat.c1}"/><stop offset="1" stop-color="${cat.c2}"/></linearGradient></defs>
     <rect width="320" height="180" fill="url(#${id})"/>
     ${ribbons(rx, ry, w, 17, ['#fff', '#fff', '#fff', '#fff'], 9, 0.16)}
@@ -168,6 +169,10 @@ export function heroArt() {
 
 export const fmtHours = (h) => {
   const n = Number(h) || 0;
+  if (!isAr()) {
+    if (n < 1) return `${Math.round(n * 60)} min`;
+    return n === 1 ? '1 hour' : `${fmtNum(n)} hours`;
+  }
   if (n < 1) return `${Math.round(n * 60)} دقيقة`;
   if (n === 1) return 'ساعة واحدة';
   if (n === 2) return 'ساعتان';
@@ -175,12 +180,12 @@ export const fmtHours = (h) => {
   return `${fmtNum(n)} ساعة`;
 };
 
-export const fmtNum = (n) => new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFractionDigits: 1 }).format(Number(n) || 0);
+export const fmtNum = (n) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(Number(n) || 0);
 
 export const fmtDate = (iso) => {
   if (!iso) return '';
   try {
-    return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
   } catch {
     return String(iso).slice(0, 10);
   }
@@ -189,24 +194,38 @@ export const fmtDate = (iso) => {
 export const fmtMonth = (key) => {
   try {
     const [y, m] = key.split('-').map(Number);
-    return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { month: 'short' }).format(new Date(y, m - 1, 1));
+    return new Intl.DateTimeFormat(locale(), { month: 'short' }).format(new Date(y, m - 1, 1));
   } catch {
     return key;
   }
 };
 
-export const LEVEL_NAMES = { 1: 'مبتدئ', 2: 'متوسط', 3: 'متقدم' };
-export const LANG_NAMES = { en: 'الإنجليزية', ar: 'العربية', multi: 'لغات متعددة' };
-export const AUD_NAMES = { teachers: 'للمعلمين', admins: 'للإداريين' };
 export { CERT_TYPES, STATUS_LABELS, TRACKS };
 
+// Labels in the interface language.
+export const levelName = (n) => ({ 1: L('Beginner', 'مبتدئ'), 2: L('Intermediate', 'متوسط'), 3: L('Advanced', 'متقدم') })[n] || L('Beginner', 'مبتدئ');
+export const langName = (k) => ({ en: L('English', 'الإنجليزية'), ar: L('Arabic', 'العربية'), multi: L('Several languages', 'لغات متعددة') })[k] || k;
+export const audName = (k) => ({ teachers: L('For teachers', 'للمعلمين'), admins: L('For administrators', 'للإداريين') })[k] || k;
+export const trackName = (k) => (isAr() ? TRACKS[k] : TRACKS_EN[k]) || k || '';
+export const statusName = (k) => (isAr() ? STATUS_LABELS[k] : STATUS_LABELS_EN[k]) || '';
+export const certLabel = (k) => {
+  const t = CERT_TYPES[k] || CERT_TYPES.free;
+  return isAr() ? t.label : t.labelEn;
+};
+export const certShort = (k) => {
+  const t = CERT_TYPES[k] || CERT_TYPES.free;
+  return isAr() ? t.short : t.shortEn;
+};
+export const userLevelName = (level) => (level ? (isAr() ? level.name : level.nameEn || level.name) : '');
+export const levelByIndex = (i) => userLevelName(LEVELS[i] || LEVELS[0]);
+export const catName = (cat) => (cat ? tx(cat, 'name') || cat.en || '' : '');
+
 export function certPill(cert) {
-  const t = CERT_TYPES[cert] || CERT_TYPES.free;
-  return `<span class="pill cert-${esc(cert)}">${icon(cert === 'none' ? 'book' : 'award', 15)}${esc(t.short)}</span>`;
+  return `<span class="pill cert-${esc(cert)}">${icon(cert === 'none' ? 'book' : 'award', 15)}${esc(certShort(cert))}</span>`;
 }
 
 export function initials(name) {
-  const parts = String(name || '').replace(/^(أ\.|د\.|م\.)\s*/, '').trim().split(/\s+/);
+  const parts = String(name || '').replace(/^(أ\.|د\.|م\.|mr\.?|mrs\.?|ms\.?|dr\.?)\s*/i, '').trim().split(/\s+/);
   return esc((parts[0]?.[0] || '') + (parts[1]?.[0] || ''));
 }
 
@@ -239,10 +258,35 @@ export function toast(message, kind = 'ok') {
 export function openModal(html, { wide = false } = {}) {
   const dlg = document.getElementById('modal');
   dlg.className = wide ? 'modal wide' : 'modal';
-  dlg.innerHTML = `<div class="modal-inner"><button class="icon-btn modal-close" data-action="modal-close" aria-label="إغلاق">${icon('x', 20)}</button>${html}</div>`;
+  dlg.innerHTML = `<div class="modal-inner"><button class="icon-btn modal-close" data-action="modal-close" aria-label="${L('Close', 'إغلاق')}">${icon('x', 20)}</button>${html}</div>`;
   if (!dlg.open) dlg.showModal();
   const first = dlg.querySelector('input:not([type=hidden]), select, textarea');
   if (first) setTimeout(() => first.focus(), 30);
+}
+
+// A confirmation dialog in the page (window.confirm is blocked in some embeds). Resolves true or false.
+export function askConfirm(title, text = '', okLabel = L('Delete', 'حذف'), danger = true) {
+  return new Promise((resolve) => {
+    openModal(`<h2>${esc(title)}</h2>${text ? `<p class="sub">${esc(text)}</p>` : ''}
+      <div class="form-actions"><button class="btn btn-ghost" type="button" data-confirm="no">${L('Cancel', 'إلغاء')}</button><button class="btn ${danger ? 'btn-danger' : ''}" type="button" data-confirm="yes">${esc(okLabel)}</button></div>`);
+    const dlg = document.getElementById('modal');
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      dlg.removeEventListener('close', onClose);
+      resolve(value);
+    };
+    const onClose = () => finish(false);
+    dlg.addEventListener('close', onClose);
+    dlg.querySelectorAll('[data-confirm]').forEach((b) =>
+      b.addEventListener('click', () => {
+        finish(b.dataset.confirm === 'yes');
+        closeModal();
+      })
+    );
+    setTimeout(() => dlg.querySelector('[data-confirm="no"]')?.focus(), 40);
+  });
 }
 
 export function closeModal() {
@@ -292,16 +336,18 @@ export function toCsv(rows) {
   return '﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n');
 }
 
-// Arabic counted nouns: 1 دورة واحدة، 2 دورتان، 3-10 دورات، 11+ دورة
-export function counted(n, [one, two, few, many]) {
+// Counted nouns. English: 1 course, 2 courses. Arabic: 1 دورة واحدة، 2 دورتان، 3-10 دورات، 11+ دورة
+export function counted(n, [one, two, few, many], [enOne, enMany] = []) {
   const v = Number(n) || 0;
+  if (!isAr() && enOne) return v === 0 ? `no ${enMany}` : `${fmtNum(v)} ${v === 1 ? enOne : enMany}`;
   if (v === 0) return `لا ${many}`;
   if (v === 1) return one;
   if (v === 2) return two;
   if (v >= 3 && v <= 10) return `${fmtNum(v)} ${few}`;
   return `${fmtNum(v)} ${many}`;
 }
-export const nCourses = (n) => counted(n, ['دورة واحدة', 'دورتان', 'دورات', 'دورة']);
+export const nCourses = (n) => counted(n, ['دورة واحدة', 'دورتان', 'دورات', 'دورة'], ['course', 'courses']);
+export const nCerts = (n) => counted(n, ['شهادة واحدة', 'شهادتان', 'شهادات', 'شهادة'], ['certificate', 'certificates']);
 
 // "Designed by" credit shown on the interface. Older databases have no designedBy yet: use the default.
 export function designer(settings) {
@@ -312,5 +358,10 @@ export function designer(settings) {
 export function designCredit(settings, cls = '') {
   const name = designer(settings);
   if (!name) return '';
-  return `<p class="design-credit ${cls}">${icon('pen', 16)}<span>تصميم</span><bdi class="design-name" dir="ltr">${esc(name)}</bdi></p>`;
+  return `<p class="design-credit ${cls}">${icon('pen', 16)}<span>${L('Designed by', 'تصميم')}</span><bdi class="design-name" dir="ltr">${esc(name)}</bdi></p>`;
+}
+
+// Settings that have an English version (platformNameEn, ownerTitleEn…): pick by language.
+export function st(settings, field) {
+  return tx(settings || {}, field);
 }

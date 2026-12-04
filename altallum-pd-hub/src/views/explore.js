@@ -1,21 +1,24 @@
 // Catalogue page: search, filters (kept in the address bar so links can be shared) and results.
 import { GROUPS } from '../../shared/seed.js';
 import { CERT_TYPES } from '../../shared/core.js';
-import { esc, icon, fmtNum, emptyState, LEVEL_NAMES } from '../ui.js';
+import { esc, icon, fmtNum, emptyState, levelName, certLabel, certShort, catName } from '../ui.js';
 import { courseCard, hasArabic, isFreeCert, courseTitle, kindLabel } from './components.js';
+import { L, lang, tx } from '../i18n.js';
 
-const SORTS = {
-  featured: 'المختارة أولًا',
-  new: 'الأحدث',
-  short: 'الأقصر مدة',
-  long: 'الأطول مدة',
-  az: 'أبجديًا',
-};
+const SORT_KEYS = ['featured', 'new', 'short', 'long', 'az'];
+const sortName = (k) =>
+  ({
+    featured: L('Picks first', 'المختارة أولًا'),
+    new: L('Newest', 'الأحدث'),
+    short: L('Shortest', 'الأقصر مدة'),
+    long: L('Longest', 'الأطول مدة'),
+    az: L('A to Z', 'أبجديًا'),
+  })[k];
 
 const DURATIONS = {
-  short: { label: 'حتى 3 ساعات', test: (h) => h <= 3 },
-  mid: { label: 'من 3 إلى 15 ساعة', test: (h) => h > 3 && h <= 15 },
-  long: { label: 'أكثر من 15 ساعة', test: (h) => h > 15 },
+  short: { label: () => L('Up to 3 hours', 'حتى 3 ساعات'), test: (h) => h <= 3 },
+  mid: { label: () => L('3 to 15 hours', 'من 3 إلى 15 ساعة'), test: (h) => h > 3 && h <= 15 },
+  long: { label: () => L('More than 15 hours', 'أكثر من 15 ساعة'), test: (h) => h > 15 },
 };
 
 export function normalize(s) {
@@ -34,9 +37,9 @@ function haystack(app, c) {
   if (hayCache.has(c)) return hayCache.get(c);
   const cats = (c.cats || []).map((id) => {
     const k = app.catMap.get(id);
-    return k ? `${k.name} ${k.en}` : id;
+    return k ? `${k.name} ${k.nameEn || k.en || ''}` : id;
   });
-  const h = normalize([c.title, c.titleAr, c.provider, c.platform, c.summary, ...(c.outcomes || []), ...cats].join(' '));
+  const h = normalize([c.title, c.titleAr, c.provider, c.platform, c.summary, c.summaryEn, ...(c.outcomes || []), ...(c.outcomesEn || []), ...cats].join(' '));
   hayCache.set(c, h);
   return h;
 }
@@ -54,7 +57,7 @@ function readFilters(q) {
     ar: q.get('ar') === '1',
     src: q.get('src') || '',
     kind: q.get('kind') || '',
-    sort: SORTS[q.get('sort')] ? q.get('sort') : 'featured',
+    sort: SORT_KEYS.includes(q.get('sort')) ? q.get('sort') : 'featured',
   };
 }
 
@@ -78,7 +81,7 @@ export function filterCourses(app, f) {
     new: (a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0) || (a.order ?? 0) - (b.order ?? 0),
     short: (a, b) => (a.hours || 0) - (b.hours || 0),
     long: (a, b) => (b.hours || 0) - (a.hours || 0),
-    az: (a, b) => courseTitle(a).localeCompare(courseTitle(b), 'ar'),
+    az: (a, b) => courseTitle(a).localeCompare(courseTitle(b), lang()),
   };
   return list.sort(by[f.sort]);
 }
@@ -98,52 +101,52 @@ export function render(app, route) {
   const countCert = (k) => all.filter((c) => c.cert === k).length;
 
   const catGroups = GROUPS.map(
-    (g) => `<p class="filter-sub">${esc(g.name)}</p>${app.cats
+    (g) => `<p class="filter-sub">${esc(tx(g, 'name'))}</p>${app.cats
       .filter((c) => c.group === g.id)
-      .map((c) => checkbox('cat', c.id, esc(c.name), f.cat.includes(c.id), countCat(c.id)))
+      .map((c) => checkbox('cat', c.id, esc(catName(c)), f.cat.includes(c.id), countCat(c.id)))
       .join('')}`
   ).join('');
 
   return `
   <div class="page-head"><div class="wrap">
-    <h1>استكشف الدورات</h1>
-    <p>${fmtNum(all.length)} دورة ومورد مجاني من جامعات ومؤسسات عالمية. اضغط على أي دورة لتعرف نوع شهادتها ثم انتقل إلى منصتها.</p>
+    <h1>${L('Explore courses', 'استكشف الدورات')}</h1>
+    <p>${L(`${fmtNum(all.length)} free courses and resources from universities and international organisations. Open any course to see its certificate type, then go to its platform.`, `${fmtNum(all.length)} دورة ومورد مجاني من جامعات ومؤسسات عالمية. اضغط على أي دورة لتعرف نوع شهادتها ثم انتقل إلى منصتها.`)}</p>
     <form class="hero-search" role="search" data-form="explore-search" style="margin-top:16px;max-width:680px">
-      <label>${icon('search', 22)}<span class="sr-only">ابحث في الدورات</span><input name="q" type="search" value="${esc(f.q)}" placeholder="ابحث باسم الدورة أو المهارة أو الجهة" autocomplete="off" data-input="explore-q"></label>
+      <label>${icon('search', 22)}<span class="sr-only">${L('Search the courses', 'ابحث في الدورات')}</span><input name="q" type="search" value="${esc(f.q)}" placeholder="${L('Search by course, skill or provider', 'ابحث باسم الدورة أو المهارة أو الجهة')}" autocomplete="off" data-input="explore-q"></label>
     </form>
   </div></div>
   <div class="wrap explore">
     <div class="filters-backdrop" data-action="filters-close"></div>
-    <aside class="filters" id="filters" aria-label="تصفية النتائج">
+    <aside class="filters" id="filters" aria-label="${L('Filter results', 'تصفية النتائج')}">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <strong style="font-family:var(--font-display);font-size:1.2rem;color:var(--ink)">تصفية النتائج</strong>
-        <button class="icon-btn filters-close" data-action="filters-close" aria-label="إغلاق التصفية">${icon('x', 20)}</button>
+        <strong style="font-family:var(--font-display);font-size:1.2rem;color:var(--ink)">${L('Filter results', 'تصفية النتائج')}</strong>
+        <button class="icon-btn filters-close" data-action="filters-close" aria-label="${L('Close filters', 'إغلاق التصفية')}">${icon('x', 20)}</button>
       </div>
       <form id="filter-form" data-change="filter">
-        <label class="free-switch"><input type="checkbox" name="free" value="1" ${f.free ? 'checked' : ''}><span>شهادة أو شارة مجانية فقط</span></label>
-        <div class="filter-group"><h3>الفئة</h3>
-          ${radio('aud', '', 'الكل', !f.aud)}${radio('aud', 'teachers', 'المعلمون', f.aud === 'teachers')}${radio('aud', 'admins', 'الإداريون والقيادات', f.aud === 'admins')}
+        <label class="free-switch"><input type="checkbox" name="free" value="1" ${f.free ? 'checked' : ''}><span>${L('Free certificate or badge only', 'شهادة أو شارة مجانية فقط')}</span></label>
+        <div class="filter-group"><h3>${L('Audience', 'الفئة')}</h3>
+          ${radio('aud', '', L('Everyone', 'الكل'), !f.aud)}${radio('aud', 'teachers', L('Teachers', 'المعلمون'), f.aud === 'teachers')}${radio('aud', 'admins', L('Administrators and leaders', 'الإداريون والقيادات'), f.aud === 'admins')}
         </div>
-        <div class="filter-group"><h3>المجال</h3>${catGroups}</div>
-        <div class="filter-group"><h3>نوع الشهادة</h3>
-          ${Object.entries(CERT_TYPES).map(([k, t]) => checkbox('cert', k, esc(t.label), f.cert.includes(k), countCert(k))).join('')}
+        <div class="filter-group"><h3>${L('Field', 'المجال')}</h3>${catGroups}</div>
+        <div class="filter-group"><h3>${L('Certificate type', 'نوع الشهادة')}</h3>
+          ${Object.keys(CERT_TYPES).map((k) => checkbox('cert', k, esc(certLabel(k)), f.cert.includes(k), countCert(k))).join('')}
         </div>
-        <div class="filter-group"><h3>المدة</h3>
-          ${radio('dur', '', 'أي مدة', !f.dur)}${Object.entries(DURATIONS).map(([k, d]) => radio('dur', k, d.label, f.dur === k)).join('')}
+        <div class="filter-group"><h3>${L('Length', 'المدة')}</h3>
+          ${radio('dur', '', L('Any length', 'أي مدة'), !f.dur)}${Object.entries(DURATIONS).map(([k, d]) => radio('dur', k, d.label(), f.dur === k)).join('')}
         </div>
-        <div class="filter-group"><h3>المستوى</h3>
-          ${Object.entries(LEVEL_NAMES).map(([k, n]) => checkbox('level', k, n, f.level.includes(k))).join('')}
+        <div class="filter-group"><h3>${L('Level', 'المستوى')}</h3>
+          ${[1, 2, 3].map((k) => checkbox('level', String(k), levelName(k), f.level.includes(String(k)))).join('')}
         </div>
-        <div class="filter-group"><h3>المصدر واللغة</h3>
-          <label class="check"><input type="checkbox" name="src" value="cambridge" ${f.src === 'cambridge' ? 'checked' : ''}><span>كامبريدج والمجلس الثقافي البريطاني</span></label>
-          <label class="check"><input type="checkbox" name="ar" value="1" ${f.ar ? 'checked' : ''}><span>متاح باللغة العربية</span></label>
-          <label class="check"><input type="checkbox" name="kind" value="resource" ${f.kind === 'resource' ? 'checked' : ''}><span>موارد رسمية فقط</span></label>
+        <div class="filter-group"><h3>${L('Source and language', 'المصدر واللغة')}</h3>
+          <label class="check"><input type="checkbox" name="src" value="cambridge" ${f.src === 'cambridge' ? 'checked' : ''}><span>${L('Cambridge and the British Council', 'كامبريدج والمجلس الثقافي البريطاني')}</span></label>
+          <label class="check"><input type="checkbox" name="ar" value="1" ${f.ar ? 'checked' : ''}><span>${L('Available in Arabic', 'متاح باللغة العربية')}</span></label>
+          <label class="check"><input type="checkbox" name="kind" value="resource" ${f.kind === 'resource' ? 'checked' : ''}><span>${L('Official resources only', 'موارد رسمية فقط')}</span></label>
         </div>
         <input type="hidden" name="sort" value="${esc(f.sort)}">
       </form>
-      <button class="btn btn-block filters-close" data-action="filters-close" style="margin-top:14px">اعرض النتائج</button>
+      <button class="btn btn-block filters-close" data-action="filters-close" style="margin-top:14px">${L('Show results', 'اعرض النتائج')}</button>
     </aside>
-    <section aria-label="النتائج">
+    <section aria-label="${L('Results', 'النتائج')}">
       <div id="results">${results(app, f)}</div>
     </section>
   </div>`;
@@ -154,24 +157,24 @@ function results(app, f) {
   const chips = [];
   const remove = (key, value = '') => `data-action="filter-remove" data-key="${key}" data-value="${esc(value)}"`;
   if (f.q) chips.push(`<button class="chip" ${remove('q')}>«${esc(f.q)}» ${icon('x', 14)}</button>`);
-  if (f.free) chips.push(`<button class="chip" ${remove('free')}>شهادة مجانية ${icon('x', 14)}</button>`);
-  if (f.aud) chips.push(`<button class="chip" ${remove('aud')}>${f.aud === 'admins' ? 'الإداريون' : 'المعلمون'} ${icon('x', 14)}</button>`);
-  for (const c of f.cat) chips.push(`<button class="chip" ${remove('cat', c)}>${esc(app.catMap.get(c)?.name || c)} ${icon('x', 14)}</button>`);
-  for (const c of f.cert) chips.push(`<button class="chip" ${remove('cert', c)}>${esc(CERT_TYPES[c]?.short || c)} ${icon('x', 14)}</button>`);
-  for (const l of f.level) chips.push(`<button class="chip" ${remove('level', l)}>${esc(LEVEL_NAMES[l] || l)} ${icon('x', 14)}</button>`);
-  if (f.dur) chips.push(`<button class="chip" ${remove('dur')}>${esc(DURATIONS[f.dur]?.label || '')} ${icon('x', 14)}</button>`);
-  if (f.src) chips.push(`<button class="chip" ${remove('src')}>كامبريدج والمجلس البريطاني ${icon('x', 14)}</button>`);
-  if (f.ar) chips.push(`<button class="chip" ${remove('ar')}>بالعربية ${icon('x', 14)}</button>`);
+  if (f.free) chips.push(`<button class="chip" ${remove('free')}>${L('Free certificate', 'شهادة مجانية')} ${icon('x', 14)}</button>`);
+  if (f.aud) chips.push(`<button class="chip" ${remove('aud')}>${f.aud === 'admins' ? L('Administrators', 'الإداريون') : L('Teachers', 'المعلمون')} ${icon('x', 14)}</button>`);
+  for (const c of f.cat) chips.push(`<button class="chip" ${remove('cat', c)}>${esc(catName(app.catMap.get(c)) || c)} ${icon('x', 14)}</button>`);
+  for (const c of f.cert) chips.push(`<button class="chip" ${remove('cert', c)}>${esc(CERT_TYPES[c] ? certShort(c) : c)} ${icon('x', 14)}</button>`);
+  for (const l of f.level) chips.push(`<button class="chip" ${remove('level', l)}>${esc(levelName(l))} ${icon('x', 14)}</button>`);
+  if (f.dur) chips.push(`<button class="chip" ${remove('dur')}>${esc(DURATIONS[f.dur]?.label() || '')} ${icon('x', 14)}</button>`);
+  if (f.src) chips.push(`<button class="chip" ${remove('src')}>${L('Cambridge and the British Council', 'كامبريدج والمجلس البريطاني')} ${icon('x', 14)}</button>`);
+  if (f.ar) chips.push(`<button class="chip" ${remove('ar')}>${L('In Arabic', 'بالعربية')} ${icon('x', 14)}</button>`);
   if (f.kind) chips.push(`<button class="chip" ${remove('kind')}>${esc(kindLabel({ kind: f.kind }) || f.kind)} ${icon('x', 14)}</button>`);
-  if (chips.length > 1) chips.push(`<button class="link-btn" data-action="filter-clear">مسح الكل</button>`);
+  if (chips.length > 1) chips.push(`<button class="link-btn" data-action="filter-clear">${L('Clear all', 'مسح الكل')}</button>`);
 
   return `
     <div class="results-bar">
-      <span class="count" aria-live="polite">${list.length ? `${fmtNum(list.length)} نتيجة` : 'لا نتائج'}</span>
+      <span class="count" aria-live="polite">${list.length ? L(`${fmtNum(list.length)} ${list.length === 1 ? 'result' : 'results'}`, `${fmtNum(list.length)} نتيجة`) : L('No results', 'لا نتائج')}</span>
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn btn-sm btn-ghost filters-toggle" data-action="filters-open">${icon('filter', 16)}تصفية</button>
-        <label class="sr-only" for="sort">ترتيب النتائج</label>
-        <select id="sort" data-change="sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${f.sort === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <button class="btn btn-sm btn-ghost filters-toggle" data-action="filters-open">${icon('filter', 16)}${L('Filter', 'تصفية')}</button>
+        <label class="sr-only" for="sort">${L('Sort results', 'ترتيب النتائج')}</label>
+        <select id="sort" data-change="sort">${SORT_KEYS.map((k) => `<option value="${k}" ${f.sort === k ? 'selected' : ''}>${sortName(k)}</option>`).join('')}</select>
       </div>
     </div>
     ${chips.length ? `<div class="active-filters">${chips.join('')}</div>` : ''}
@@ -180,9 +183,9 @@ function results(app, f) {
         ? `<div class="grid-cards">${list.map((c) => courseCard(app, c)).join('')}</div>`
         : emptyState(
             'search',
-            'لم نجد دورة بهذه الشروط',
-            'جرّب كلمة أعم، أو أزل بعض عوامل التصفية. وإن كنت تعرف دورة مناسبة فاقترحها علينا لنضيفها.',
-            `<div class="chips" style="justify-content:center"><button class="btn btn-sm" data-action="filter-clear">مسح التصفية</button><button class="btn btn-sm btn-ghost" data-action="suggest">اقترح دورة</button></div>`
+            L('No course matches these filters', 'لم نجد دورة بهذه الشروط'),
+            L('Try a broader word, or remove some filters. If you know a suitable course, suggest it and we will add it.', 'جرّب كلمة أعم، أو أزل بعض عوامل التصفية. وإن كنت تعرف دورة مناسبة فاقترحها علينا لنضيفها.'),
+            `<div class="chips" style="justify-content:center"><button class="btn btn-sm" data-action="filter-clear">${L('Clear filters', 'مسح التصفية')}</button><button class="btn btn-sm btn-ghost" data-action="suggest">${L('Suggest a course', 'اقترح دورة')}</button></div>`
           )
     }`;
 }

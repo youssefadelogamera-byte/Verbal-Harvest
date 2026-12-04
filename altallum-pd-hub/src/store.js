@@ -39,7 +39,7 @@ function apiStore() {
       } catch {
         throw new AppError('server_error', 'استجابة غير متوقعة من الخادم.', res.status);
       }
-      if (!body.ok) throw new AppError(body.error?.code || 'error', body.error?.message || 'حدث خطأ.', res.status);
+      if (!body.ok) throw new AppError(body.error?.code || 'error', body.error?.message || 'حدث خطأ.', res.status, body.error?.messageEn || '');
       return body.data;
     },
   };

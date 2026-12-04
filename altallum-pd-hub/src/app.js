@@ -2,7 +2,8 @@
 import { createStore } from './store.js';
 import { computeStats, BADGES } from '../shared/core.js';
 import { CATEGORIES } from '../shared/seed.js';
-import { esc, icon, toast, closeModal, formData, avatar, ribbonMark, LOGO, designCredit, designer } from './ui.js';
+import { esc, icon, toast, closeModal, formData, avatar, ribbonMark, LOGO, designCredit, designer, st } from './ui.js';
+import { L, isAr, setLang, applyLang, errText, tx } from './i18n.js';
 import * as Home from './views/home.js';
 import * as Explore from './views/explore.js';
 import * as Course from './views/course.js';
@@ -12,6 +13,7 @@ import * as Me from './views/me.js';
 import * as Admin from './views/admin.js';
 import * as Auth from './views/auth.js';
 import * as About from './views/about.js';
+import * as Certs from './views/certificates.js';
 
 const app = {
   store: null,
@@ -88,16 +90,17 @@ const app = {
 // ───────────── routing ─────────────
 const ROUTES = [
   { re: /^$/, name: 'home', view: Home.render, title: () => '' },
-  { re: /^explore$/, name: 'explore', view: Explore.render, after: Explore.after, title: () => 'استكشف الدورات' },
-  { re: /^course\/([^/]+)$/, name: 'course', view: Course.render, title: (r) => app.courseMap.get(r.params[0])?.titleAr || 'دورة' },
-  { re: /^paths$/, name: 'paths', view: Paths.renderList, title: () => 'المسارات التعليمية' },
-  { re: /^path\/([^/]+)$/, name: 'path', view: Paths.renderPath, title: (r) => app.pathMap.get(r.params[0])?.title || 'مسار' },
-  { re: /^path\/([^/]+)\/certificate$/, name: 'pathCert', view: Paths.renderCertificate, auth: true, title: () => 'شهادة إتمام مسار' },
-  { re: /^discover$/, name: 'discover', view: Discover.render, title: () => 'اكتشف دورتك' },
-  { re: /^me$/, name: 'me', view: Me.render, auth: true, title: () => 'تعلّمي' },
-  { re: /^me\/record$/, name: 'record', view: Me.renderRecord, auth: true, title: () => 'سجل التطوير المهني' },
-  { re: /^admin(?:\/([a-z-]+))?$/, name: 'admin', view: Admin.render, admin: true, title: () => 'لوحة الإدارة' },
-  { re: /^about$/, name: 'about', view: About.render, title: () => 'عن المنصة' },
+  { re: /^certificates$/, name: 'certificates', view: Certs.render, title: () => L('Certificates', 'الشهادات') },
+  { re: /^explore$/, name: 'explore', view: Explore.render, after: Explore.after, title: () => L('Explore courses', 'استكشف الدورات') },
+  { re: /^course\/([^/]+)$/, name: 'course', view: Course.render, title: (r) => tx(app.courseMap.get(r.params[0]), 'title') || L('Course', 'دورة') },
+  { re: /^paths$/, name: 'paths', view: Paths.renderList, title: () => L('Learning paths', 'المسارات التعليمية') },
+  { re: /^path\/([^/]+)$/, name: 'path', view: Paths.renderPath, title: (r) => tx(app.pathMap.get(r.params[0]), 'title') || L('Path', 'مسار') },
+  { re: /^path\/([^/]+)\/certificate$/, name: 'pathCert', view: Paths.renderCertificate, auth: true, title: () => L('Path certificate', 'شهادة إتمام مسار') },
+  { re: /^discover$/, name: 'discover', view: Discover.render, title: () => L('Find your course', 'اكتشف دورتك') },
+  { re: /^me$/, name: 'me', view: Me.render, auth: true, title: () => L('My learning', 'تعلّمي') },
+  { re: /^me\/record$/, name: 'record', view: Me.renderRecord, auth: true, title: () => L('Professional development record', 'سجل التطوير المهني') },
+  { re: /^admin(?:\/([a-z-]+))?$/, name: 'admin', view: Admin.render, admin: true, title: () => L('Admin', 'لوحة الإدارة') },
+  { re: /^about$/, name: 'about', view: About.render, title: () => L('About', 'عن المنصة') },
 ];
 
 function parseRoute() {
@@ -133,14 +136,14 @@ async function render({ scroll } = {}) {
   } else if (!r.def) {
     html = notFound();
   } else if (r.def.auth && !app.user) {
-    html = Auth.renderGate(app, 'سجّل الدخول لترى هذه الصفحة.');
+    html = Auth.renderGate(app, L('Sign in to see this page.', 'سجّل الدخول لترى هذه الصفحة.'));
   } else if (r.def.admin && !app.isAdmin()) {
     html = notAllowed();
   } else {
     try {
       const out = r.def.view(app, r);
       if (out && typeof out.then === 'function') {
-        if (routeChanged) view.innerHTML = `<div class="boot"><p>جارٍ التحميل…</p></div>`;
+        if (routeChanged) view.innerHTML = `<div class="boot"><p>${L('Loading…', 'جارٍ التحميل…')}</p></div>`;
         html = await out;
       } else html = out;
       after = r.def.after || null;
@@ -153,8 +156,8 @@ async function render({ scroll } = {}) {
   view.innerHTML = html;
   if (after) after(app, r);
   const t = r.def?.title?.(r);
-  const name = s.platformName || 'ارتقاء';
-  document.title = t ? `${t} | ${name}` : `${name} | ${s.platformTagline || ''}`;
+  const name = st(s, 'platformName') || L('Irtiqa', 'ارتقاء');
+  document.title = t ? `${t} | ${name}` : `${name} | ${st(s, 'platformTagline')}`;
   if (scroll ?? routeChanged) {
     window.scrollTo(0, 0);
     view.focus({ preventScroll: true });
@@ -162,15 +165,15 @@ async function render({ scroll } = {}) {
 }
 
 function errorBox(err) {
-  return `<div class="empty">${icon('alert', 40)}<h3>تعذّر عرض الصفحة</h3><p>${esc(err?.message || 'حدث خطأ غير متوقع.')}</p><button class="btn btn-sm" data-action="reload">أعد المحاولة</button></div>`;
+  return `<div class="empty">${icon('alert', 40)}<h3>${L('This page could not be shown', 'تعذّر عرض الصفحة')}</h3><p>${esc(errText(err))}</p><button class="btn btn-sm" data-action="reload">${L('Try again', 'أعد المحاولة')}</button></div>`;
 }
 
 function notFound() {
-  return `<div class="wrap section"><div class="empty">${icon('search', 40)}<h3>الصفحة غير موجودة</h3><p>ربما تغيّر الرابط أو حُذفت الدورة. ابحث في الكتالوج عمّا تريد.</p><a class="btn btn-sm" href="#/explore">استكشف الدورات</a></div></div>`;
+  return `<div class="wrap section"><div class="empty">${icon('search', 40)}<h3>${L('Page not found', 'الصفحة غير موجودة')}</h3><p>${L('The link may have changed or the course was removed. Look for what you need in the certificates list.', 'ربما تغيّر الرابط أو حُذفت الدورة. ابحث في الكتالوج عمّا تريد.')}</p><a class="btn btn-sm" href="#/certificates">${L('Browse certificates', 'تصفّح الشهادات')}</a></div></div>`;
 }
 
 function notAllowed() {
-  return `<div class="wrap section"><div class="empty">${icon('lock', 40)}<h3>هذه الصفحة لمسؤول المنصة</h3><p>إن كنت تحتاج صلاحية الإدارة فاطلبها من مسؤول التدريب في المدرسة.</p><a class="btn btn-sm" href="#/">العودة للرئيسية</a></div></div>`;
+  return `<div class="wrap section"><div class="empty">${icon('lock', 40)}<h3>${L('This page is for the platform admin', 'هذه الصفحة لمسؤول المنصة')}</h3><p>${L('If you need admin rights, ask the school’s training lead.', 'إن كنت تحتاج صلاحية الإدارة فاطلبها من مسؤول التدريب في المدرسة.')}</p><a class="btn btn-sm" href="#/">${L('Back to home', 'العودة للرئيسية')}</a></div></div>`;
 }
 
 // ───────────── shell ─────────────
@@ -179,109 +182,160 @@ function navLink(href, label, names, cls = '') {
   return `<a href="${href}" class="${cls}" ${on ? 'aria-current="page"' : ''}>${label}</a>`;
 }
 
+function langButton(cls = '') {
+  const next = isAr() ? 'en' : 'ar';
+  return `<button class="lang-btn ${cls}" data-action="lang" data-lang="${next}" lang="${next}" aria-label="${isAr() ? 'Switch the interface to English' : 'غيّر لغة الواجهة إلى العربية'}">${icon('globe', 18)}<span>${isAr() ? 'English' : 'العربية'}</span></button>`;
+}
+
 function renderHeader() {
   const s = app.catalog.settings || {};
   const u = app.user;
   const q = app.route.name === 'explore' ? app.route.query.get('q') || '' : '';
+  const name = st(s, 'platformName') || L('Irtiqa', 'ارتقاء');
+  const certsOn = ['certificates', 'course'].includes(app.route.name);
   document.getElementById('header').innerHTML = `
     <div class="wrap header-inner">
-      <a class="brand" href="#/" aria-label="${esc(s.platformName || 'ارتقاء')}: الصفحة الرئيسية">
+      <a class="brand" href="#/" aria-label="${esc(name)}: ${L('home page', 'الصفحة الرئيسية')}">
         <img src="${LOGO}" alt="" width="66" height="44">
-        <span class="brand-text"><span class="brand-name">${esc(s.platformName || 'ارتقاء')}</span><span class="brand-sub">${esc(s.schoolName || '')}</span></span>
+        <span class="brand-text"><span class="brand-name">${esc(name)}</span><span class="brand-sub">${esc(L(s.schoolNameEn || s.schoolName || '', s.schoolName || ''))}</span></span>
       </a>
+      <nav class="nav" aria-label="${L('Main menu', 'القائمة الرئيسية')}">
+        <button class="nav-btn mega-trigger" data-action="mega-toggle" aria-expanded="false" aria-controls="mega" ${certsOn ? 'aria-current="page"' : ''}>${L('Certificates', 'الشهادات')}${icon('chevD', 16, 'nav-caret')}</button>
+        ${navLink('#/explore', L('Courses', 'الدورات'), ['explore'])}
+        ${navLink('#/paths', L('Paths', 'المسارات'), ['paths', 'path', 'pathCert'])}
+        ${u ? navLink('#/me', L('My learning', 'تعلّمي'), ['me', 'record']) : ''}
+        ${app.isAdmin() ? navLink('#/admin', L('Admin', 'الإدارة'), ['admin']) : ''}
+      </nav>
       <form class="header-search" role="search" data-form="search">
         ${icon('search', 18)}
-        <label class="sr-only" for="hq">ابحث عن دورة</label>
-        <input id="hq" name="q" type="search" value="${esc(q)}" placeholder="ابحث عن دورة، مهارة أو جهة مانحة" autocomplete="off">
+        <label class="sr-only" for="hq">${L('Search for a course', 'ابحث عن دورة')}</label>
+        <input id="hq" name="q" type="search" value="${esc(q)}" placeholder="${L('Search courses', 'ابحث عن دورة')}" autocomplete="off">
       </form>
-      <nav class="nav" aria-label="القائمة الرئيسية">
-        ${navLink('#/explore', 'الدورات', ['explore', 'course'])}
-        ${navLink('#/paths', 'المسارات', ['paths', 'path', 'pathCert'])}
-        ${navLink('#/discover', 'اكتشف دورتك', ['discover'], 'nav-optional')}
-        ${u ? navLink('#/me', 'تعلّمي', ['me', 'record']) : ''}
-        ${app.isAdmin() ? navLink('#/admin', 'الإدارة', ['admin']) : ''}
-      </nav>
       <div class="header-end">
+        ${langButton()}
         ${
           u
             ? `<div class="user-menu">
-                <button class="user-btn" data-action="menu-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="umenu" aria-label="حسابي">${avatar(u.name, 40)}</button>
+                <button class="user-btn" data-action="menu-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="umenu" aria-label="${L('My account', 'حسابي')}">${avatar(u.name, 40)}</button>
                 <div class="menu" id="umenu">
                   <div class="menu-head"><strong>${esc(u.name)}</strong><small class="en" dir="ltr">${esc(u.email)}</small></div>
-                  <a href="#/me">${icon('dashboard', 18)}لوحة تعلّمي</a>
-                  <a href="#/me?tab=profile">${icon('user', 18)}ملفي الشخصي</a>
-                  <a href="#/me/record">${icon('print', 18)}سجل التطوير المهني</a>
-                  ${app.isAdmin() ? `<a href="#/admin">${icon('sliders', 18)}لوحة الإدارة</a>` : ''}
-                  <button data-action="logout">${icon('logout', 18)}تسجيل الخروج</button>
+                  <a href="#/me">${icon('dashboard', 18)}${L('My learning', 'لوحة تعلّمي')}</a>
+                  <a href="#/me?tab=profile">${icon('user', 18)}${L('My profile', 'ملفي الشخصي')}</a>
+                  <a href="#/me/record">${icon('print', 18)}${L('Professional development record', 'سجل التطوير المهني')}</a>
+                  ${app.isAdmin() ? `<a href="#/admin">${icon('sliders', 18)}${L('Admin panel', 'لوحة الإدارة')}</a>` : ''}
+                  <button data-action="logout">${icon('logout', 18)}${L('Sign out', 'تسجيل الخروج')}</button>
                 </div>
               </div>`
-            : `<button class="btn btn-sm btn-ghost" data-action="auth" data-mode="login">دخول</button>
-               <button class="btn btn-sm btn-accent hide-xs" data-action="auth" data-mode="register">حساب جديد</button>`
+            : `<button class="btn btn-sm btn-ghost" data-action="auth" data-mode="login">${L('Sign in', 'دخول')}</button>
+               <button class="btn btn-sm btn-accent hide-xs" data-action="auth" data-mode="register">${L('Sign up', 'حساب جديد')}</button>`
         }
       </div>
-    </div>`;
+    </div>
+    <div class="mega" id="mega" hidden></div>`;
+}
+
+// ───── the Certificates menu ─────
+let megaTimer;
+let megaCat = 'ai';
+const megaEl = () => document.getElementById('mega');
+const megaIsOpen = () => !!megaEl() && !megaEl().hidden;
+
+function setMegaCat(id) {
+  megaCat = id;
+  const pane = document.getElementById('mega-pane');
+  if (!pane) return;
+  document.querySelectorAll('[data-mega-cat]').forEach((a) => a.classList.toggle('on', a.dataset.megaCat === id));
+  pane.innerHTML = Certs.megaPane(app, id);
+}
+
+function openMega() {
+  const el = megaEl();
+  if (!el || megaIsOpen()) return;
+  el.innerHTML = Certs.megaMenu(app);
+  el.hidden = false;
+  document.querySelector('.mega-trigger')?.setAttribute('aria-expanded', 'true');
+  setMegaCat(megaCat);
+}
+
+function closeMega() {
+  clearTimeout(megaTimer);
+  const el = megaEl();
+  if (!el || el.hidden) return;
+  el.hidden = true;
+  el.innerHTML = '';
+  document.querySelector('.mega-trigger')?.setAttribute('aria-expanded', 'false');
 }
 
 function renderTabbar() {
-  const u = app.user;
   const item = (href, ic, label, names) => {
     const on = names.includes(app.route.name);
     return `<a href="${href}" ${on ? 'aria-current="page"' : ''}>${icon(ic, 22)}<span>${label}</span></a>`;
   };
   document.getElementById('tabbar').innerHTML = [
-    item('#/', 'home', 'الرئيسية', ['home']),
-    item('#/explore', 'search', 'الدورات', ['explore', 'course']),
-    item('#/paths', 'route', 'المسارات', ['paths', 'path', 'pathCert']),
-    item('#/me', 'dashboard', 'تعلّمي', ['me', 'record']),
-    app.isAdmin() ? item('#/admin', 'sliders', 'الإدارة', ['admin']) : u ? item('#/discover', 'sparkles', 'اكتشف', ['discover']) : item('#/about', 'info', 'عن المنصة', ['about']),
+    item('#/', 'home', L('Home', 'الرئيسية'), ['home']),
+    item('#/certificates', 'award', L('Certificates', 'الشهادات'), ['certificates', 'course']),
+    item('#/explore', 'search', L('Search', 'ابحث'), ['explore']),
+    item('#/paths', 'route', L('Paths', 'المسارات'), ['paths', 'path', 'pathCert']),
+    app.isAdmin() ? item('#/admin', 'sliders', L('Admin', 'الإدارة'), ['admin']) : item('#/me', 'dashboard', L('My learning', 'تعلّمي'), ['me', 'record']),
   ].join('');
 }
 
 function renderFooter() {
   const s = app.catalog.settings || {};
   const year = new Date().getFullYear();
+  const school = L(s.schoolNameEn || s.schoolName || '', s.schoolName || '');
   document.getElementById('footer').innerHTML = `
     ${ribbonMark('footer-ribbons')}
     <div class="wrap footer-grid">
       <div>
-        <div class="footer-brand"><img src="${LOGO}" alt="${esc(s.schoolName || '')}" width="75" height="50"><div><strong>${esc(s.platformName || 'ارتقاء')}</strong><span>${esc(s.platformTagline || '')}</span></div></div>
+        <div class="footer-brand"><img src="${LOGO}" alt="${esc(school)}" width="75" height="50"><div><strong>${esc(st(s, 'platformName') || L('Irtiqa', 'ارتقاء'))}</strong><span>${esc(st(s, 'platformTagline'))}</span></div></div>
         ${designCredit(s, 'on-dark')}
-        <p>إشراف ${esc(s.ownerName || '')}، ${esc(s.ownerTitle || '')}.</p>
+        <p>${L(`Supervised by ${esc(st(s, 'ownerName'))}, ${esc(st(s, 'ownerTitle'))}.`, `إشراف ${esc(s.ownerName || '')}، ${esc(s.ownerTitle || '')}.`)}</p>
       </div>
       <div>
-        <h3>تصفّح</h3>
+        <h3>${L('Browse', 'تصفّح')}</h3>
         <ul>
-          <li><a href="#/explore">كل الدورات</a></li>
-          <li><a href="#/explore?free=1">دورات بشهادات مجانية</a></li>
-          <li><a href="#/paths">المسارات التعليمية</a></li>
-          <li><a href="#/discover">اكتشف دورتك في دقيقة</a></li>
+          <li><a href="#/certificates">${L('All certificates', 'كل الشهادات')}</a></li>
+          <li><a href="#/certificates?type=free">${L('Free certificates', 'شهادات مجانية')}</a></li>
+          <li><a href="#/paths">${L('Learning paths', 'المسارات التعليمية')}</a></li>
+          <li><a href="#/discover">${L('Find your course in a minute', 'اكتشف دورتك في دقيقة')}</a></li>
         </ul>
       </div>
       <div>
-        <h3>المنصة</h3>
+        <h3>${L('Platform', 'المنصة')}</h3>
         <ul>
-          <li><a href="#/about">عن المنصة وأنواع الشهادات</a></li>
-          ${app.user ? `<li><button class="link-btn" style="color:inherit;font-weight:400" data-action="suggest">اقترح دورة</button></li>` : ''}
-          <li><span class="en" dir="ltr">${esc(s.schoolNameEn || '')}</span></li>
+          <li><a href="#/about">${L('About the platform and certificate types', 'عن المنصة وأنواع الشهادات')}</a></li>
+          ${app.user ? `<li><button class="link-btn" style="color:inherit;font-weight:400" data-action="suggest">${L('Suggest a course', 'اقترح دورة')}</button></li>` : ''}
+          <li>${langButton('on-dark')}</li>
         </ul>
       </div>
     </div>
     <div class="wrap footer-bottom">
-      <span>© ${year} ${esc(s.schoolName || '')}${designer(s) ? `، تصميم <bdi dir="ltr">${esc(designer(s))}</bdi>` : ''}</span>
-      <span>الدورات مقدّمة من جهاتها الأصلية، والروابط تفتح على منصاتها الرسمية.</span>
+      <span>© ${year} ${esc(school)}${designer(s) ? `${L('. Designed by', '، تصميم')} <bdi dir="ltr">${esc(designer(s))}</bdi>` : ''}</span>
+      <span>${L('Courses are offered by their own providers, and links open on their official platforms.', 'الدورات مقدّمة من جهاتها الأصلية، والروابط تفتح على منصاتها الرسمية.')}</span>
     </div>`;
 }
 
 function renderBanner() {
   const el = document.getElementById('banner');
-  if (app.store.mode !== 'local' || sessionStorage.getItem('irtiqa-banner') === 'off') {
+  let off = false;
+  try {
+    off = sessionStorage.getItem('irtiqa-banner') === 'off';
+  } catch {
+    /* no storage: show the banner */
+  }
+  if (app.store.mode !== 'local' || off) {
     el.innerHTML = '';
     return;
   }
-  el.innerHTML = `<div class="preview-banner">${icon('info', 16)}<span>نسخة معاينة: الحسابات والتقدّم محفوظة في هذا المتصفح فقط. لتشارك المنصة مع زملائك شغّلها على الخادم.</span><button data-action="banner-off" aria-label="إخفاء التنبيه">إخفاء</button></div>`;
+  el.innerHTML = `<div class="preview-banner">${icon('info', 16)}<span>${L(
+    'Preview: accounts and progress are saved in this browser only. To share the platform with your colleagues, run it on the server.',
+    'نسخة معاينة: الحسابات والتقدّم محفوظة في هذا المتصفح فقط. لتشارك المنصة مع زملائك شغّلها على الخادم.'
+  )}</span><button data-action="banner-off" aria-label="${L('Hide this notice', 'إخفاء التنبيه')}">${L('Hide', 'إخفاء')}</button></div>`;
 }
 
 function closeMenus() {
+  closeMega();
   document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open'));
   document.querySelectorAll('[data-action="menu-toggle"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
 }
@@ -315,7 +369,7 @@ function celebrate(before, after) {
     const b = BADGES.find((x) => x.id === newBadges[0]);
     Auth.openCelebration(app, { gained, badge: b, level: levelUp ? after.level : null, extraBadges: newBadges.length - 1 });
   } else if (gained > 0) {
-    toast(`أحسنت! +${gained} نقطة`);
+    toast(L(`Well done! +${gained} points`, `أحسنت! +${gained} نقطة`));
   }
   if (after.completed > before.completed && !newBadges.length && !levelUp) confetti();
 }
@@ -335,8 +389,24 @@ const ACTIONS = {
   'modal-close': () => closeModal(),
   reload: () => location.reload(),
   'banner-off': () => {
-    sessionStorage.setItem('irtiqa-banner', 'off');
+    try {
+      sessionStorage.setItem('irtiqa-banner', 'off');
+    } catch {
+      /* ignore */
+    }
+    document.getElementById('banner').innerHTML = '';
+  },
+  lang: (_app, el) => {
+    setLang(el.dataset.lang);
     renderBanner();
+    render({ scroll: false });
+  },
+  'mega-toggle': (_app, el, ev) => {
+    if (ev.detail === 0 || !megaIsOpen()) {
+      // keyboard (detail 0) or first click: toggle; a click right after a hover-open keeps it open
+      if (megaIsOpen()) closeMega();
+      else openMega();
+    } else if (Date.now() - megaOpenedAt > 400) closeMega();
   },
   'menu-toggle': (_app, el) => {
     const menu = el.parentElement.querySelector('.menu');
@@ -348,13 +418,14 @@ const ACTIONS = {
   logout: async () => {
     await app.call('auth.logout');
     await app.reloadMe();
-    toast('سجّلت الخروج. نراك قريبًا.');
+    toast(L('You signed out. See you soon.', 'سجّلت الخروج. نراك قريبًا.'));
     app.go('#/');
   },
   'row-scroll': (_app, el) => {
     const track = document.getElementById(el.dataset.target);
     if (!track) return;
-    const dir = el.dataset.dir === 'next' ? -1 : 1; // RTL: "next" moves to the left
+    let dir = el.dataset.dir === 'next' ? 1 : -1;
+    if (isAr()) dir = -dir; // RTL: "next" moves to the left
     track.scrollBy({ left: dir * track.clientWidth * 0.9, behavior: 'smooth' });
   },
 };
@@ -374,11 +445,11 @@ const FORMS = {
   },
 };
 
-const CHANGES = { ...Explore.changes, ...Admin.changes, ...Discover.changes, ...Me.changes };
+const CHANGES = { ...Explore.changes, ...Admin.changes, ...Discover.changes, ...Me.changes, ...Certs.changes };
 
 function showFormError(form, err) {
   const box = form.querySelector('.form-error');
-  const msg = err?.message || 'حدث خطأ غير متوقع.';
+  const msg = errText(err);
   if (box) {
     box.innerHTML = `${icon('alert', 18)}<span>${esc(msg)}</span>`;
     box.classList.add('show');
@@ -387,7 +458,8 @@ function showFormError(form, err) {
 }
 
 document.addEventListener('click', async (ev) => {
-  if (!ev.target.closest('.user-menu')) closeMenus();
+  if (!ev.target.closest('.user-menu')) document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open'));
+  if (!ev.target.closest('#mega, .mega-trigger')) closeMega();
   const dlg = document.getElementById('modal');
   if (ev.target === dlg) {
     closeModal();
@@ -401,7 +473,7 @@ document.addEventListener('click', async (ev) => {
     await fn(app, el, ev);
   } catch (err) {
     console.error(err);
-    toast(err?.message || 'حدث خطأ غير متوقع.', 'error');
+    toast(errText(err), 'error');
   }
 });
 
@@ -433,7 +505,7 @@ document.addEventListener('change', async (ev) => {
     await fn(app, el, ev);
   } catch (err) {
     console.error(err);
-    toast(err?.message || 'حدث خطأ غير متوقع.', 'error');
+    toast(errText(err), 'error');
   }
 });
 
@@ -447,8 +519,30 @@ document.addEventListener('input', (ev) => {
   inputTimer = setTimeout(() => fn(app, el, ev), 220);
 });
 
+// Pointer devices: the Certificates menu opens on hover, and the field under the pointer fills the list.
+let megaOpenedAt = 0;
+const canHover = () => matchMedia('(hover: hover) and (min-width: 1000px)').matches;
+document.addEventListener('mouseover', (ev) => {
+  const cat = ev.target.closest('[data-mega-cat]');
+  if (cat && cat.dataset.megaCat !== megaCat) setMegaCat(cat.dataset.megaCat);
+  if (!canHover()) return;
+  const inside = ev.target.closest('.mega-trigger, #mega');
+  clearTimeout(megaTimer);
+  if (inside && !megaIsOpen() && ev.target.closest('.mega-trigger')) {
+    megaTimer = setTimeout(() => {
+      openMega();
+      megaOpenedAt = Date.now();
+    }, 140);
+  } else if (!inside && megaIsOpen()) megaTimer = setTimeout(closeMega, 320);
+});
+document.addEventListener('focusin', (ev) => {
+  const cat = ev.target.closest('[data-mega-cat]');
+  if (cat && cat.dataset.megaCat !== megaCat) setMegaCat(cat.dataset.megaCat);
+});
+
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') {
+    if (megaIsOpen()) document.querySelector('.mega-trigger')?.focus();
     closeMenus();
     document.querySelector('.filters.open') && ACTIONS['filters-close']?.(app);
   }
@@ -458,6 +552,7 @@ window.addEventListener('hashchange', () => render());
 
 // ───────────── boot ─────────────
 async function boot() {
+  applyLang();
   try {
     app.store = await createStore();
     renderBanner();

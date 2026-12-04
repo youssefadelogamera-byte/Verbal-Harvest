@@ -1,7 +1,14 @@
-// Building blocks shared by several pages: course cards, rows, path cards.
-import { esc, icon, cover, certPill, fmtHours, fmtNum, nCourses, LEVEL_NAMES, STATUS_LABELS, ribbonMark } from '../ui.js';
+// Building blocks shared by several pages: course cards, rows, certificate list rows, path cards.
+import { esc, icon, cover, certPill, fmtHours, fmtNum, nCourses, levelName, statusName, ribbonMark, catName, safeHref } from '../ui.js';
+import { L, isAr, tx, fwdIcon, backIcon } from '../i18n.js';
 
-export const courseTitle = (c) => c?.titleAr || c?.title || '';
+export const courseTitle = (c) => tx(c, 'title');
+export const pathTitle = (p) => tx(p, 'title');
+
+// In Arabic, the course's original English title is shown under the Arabic one.
+export function altTitle(c) {
+  return isAr() && c.titleAr && c.title && c.titleAr !== c.title ? `<p class="title-en" dir="ltr" lang="en">${esc(c.title)}</p>` : '';
+}
 
 export function hasArabic(c) {
   return c.lang === 'ar' || c.lang === 'multi' || (c.links || []).some((l) => /عرب|arab/i.test(l.label));
@@ -13,43 +20,75 @@ export function isFreeCert(c) {
 
 export function audLabel(c) {
   const a = c.aud || [];
-  if (a.includes('teachers') && a.includes('admins')) return 'للمعلمين والإداريين';
-  if (a.includes('admins')) return 'للإداريين';
-  return 'للمعلمين';
+  if (a.includes('teachers') && a.includes('admins')) return L('For teachers and administrators', 'للمعلمين والإداريين');
+  if (a.includes('admins')) return L('For administrators', 'للإداريين');
+  return L('For teachers', 'للمعلمين');
 }
 
 export function kindLabel(c) {
-  if (c.kind === 'resource') return 'مورد رسمي';
-  if (c.kind === 'collection') return 'مجموعة دورات';
+  if (c.kind === 'resource') return L('Official resource', 'مورد رسمي');
+  if (c.kind === 'collection') return L('Course collection', 'مجموعة دورات');
+  return '';
+}
+
+function statusTag(app, c) {
+  const rec = app.progress.get(c.id);
+  if (rec && rec.status !== 'saved') return `<span class="pill tag-status ${esc(rec.status)}">${esc(statusName(rec.status))}</span>`;
   return '';
 }
 
 export function courseCard(app, c) {
   const rec = app.progress.get(c.id);
   const tags = [];
-  if (rec && rec.status !== 'saved') tags.push(`<span class="pill tag-status ${esc(rec.status)}">${esc(STATUS_LABELS[rec.status])}</span>`);
-  else if (c.isNew) tags.push('<span class="pill tag-new">جديد</span>');
-  if (c.cambridge) tags.push('<span class="pill tag-cam">كامبريدج</span>');
+  const status = statusTag(app, c);
+  if (status) tags.push(status);
+  else if (c.isNew) tags.push(`<span class="pill tag-new">${L('New', 'جديد')}</span>`);
+  if (c.cambridge) tags.push(`<span class="pill tag-cam">${L('Cambridge', 'كامبريدج')}</span>`);
   else if (kindLabel(c)) tags.push(`<span class="pill tag-cam">${kindLabel(c)}</span>`);
   const saved = !!rec;
+  const saveLabel = saved ? L('In my plan', 'في خطتي') : L('Add to my plan', 'أضف إلى خطتي');
   return `<article class="ccard">
     <a class="ccard-link" href="#/course/${esc(c.id)}">
       <div class="cover">${cover(c, app.catMap)}<div class="cover-tags">${tags.join('')}</div></div>
       ${rec?.status === 'completed' ? '<div class="progress-strip"><i style="width:100%"></i></div>' : rec?.status === 'in_progress' ? '<div class="progress-strip"><i style="width:45%"></i></div>' : ''}
       <div class="ccard-body">
         <h3>${esc(courseTitle(c))}</h3>
-        ${c.titleAr && c.title ? `<p class="title-en" dir="ltr" lang="en">${esc(c.title)}</p>` : ''}
+        ${altTitle(c)}
         <p class="prov">${esc(c.provider)}</p>
         <div class="meta">
           <span>${icon('clock', 15)}${fmtHours(c.hours)}</span>
-          <span class="opt">${icon('bars', 15)}${LEVEL_NAMES[c.level] || 'مبتدئ'}</span>
-          ${hasArabic(c) ? `<span class="opt">${icon('globe', 15)}بالعربية</span>` : ''}
+          <span class="opt">${icon('bars', 15)}${levelName(c.level)}</span>
+          ${hasArabic(c) ? `<span class="opt">${icon('globe', 15)}${L('In Arabic', 'بالعربية')}</span>` : ''}
         </div>
         <div class="ccard-foot">${certPill(c.cert)}</div>
       </div>
     </a>
-    <button class="save-btn ${saved ? 'on' : ''}" data-action="toggle-save" data-id="${esc(c.id)}" aria-pressed="${saved}" aria-label="${saved ? 'في خطتي' : 'أضف إلى خطتي'}: ${esc(courseTitle(c))}" title="${saved ? 'في خطتي' : 'أضف إلى خطتي'}">${icon('bookmark', 18)}</button>
+    <button class="save-btn ${saved ? 'on' : ''}" data-action="toggle-save" data-id="${esc(c.id)}" aria-pressed="${saved}" aria-label="${saveLabel}: ${esc(courseTitle(c))}" title="${saveLabel}">${icon('bookmark', 18)}</button>
   </article>`;
+}
+
+// One certificate as a row of a list: the certificates directory uses it.
+export function certRow(app, c) {
+  const rec = app.progress.get(c.id);
+  const saved = !!rec;
+  const saveLabel = saved ? L('In my plan', 'في خطتي') : L('Add to my plan', 'أضف إلى خطتي');
+  const cat = app.catMap.get(c.cats?.[0]);
+  return `<li class="cert-row">
+    <a class="cert-thumb" href="#/course/${esc(c.id)}" tabindex="-1" aria-hidden="true">${cover(c, app.catMap)}</a>
+    <div class="cert-main">
+      <h3><a href="#/course/${esc(c.id)}">${esc(courseTitle(c))}</a></h3>
+      ${altTitle(c)}
+      <p class="cert-meta"><span>${esc(c.provider)}</span>${cat ? `<span>${esc(catName(cat))}</span>` : ''}<span>${icon('clock', 14)}${fmtHours(c.hours)}</span><span>${levelName(c.level)}</span></p>
+    </div>
+    <div class="cert-side">
+      ${certPill(c.cert)}
+      ${statusTag(app, c)}
+    </div>
+    <div class="cert-actions">
+      <a class="btn btn-sm" href="${safeHref(c.url)}" target="_blank" rel="noopener noreferrer" data-action="open-course" data-id="${esc(c.id)}">${L('Go to course', 'اذهب للدورة')}${icon('external', 15)}</a>
+      <button class="icon-btn save-mini ${saved ? 'on' : ''}" data-action="toggle-save" data-id="${esc(c.id)}" aria-pressed="${saved}" aria-label="${saveLabel}: ${esc(courseTitle(c))}" title="${saveLabel}">${icon('bookmark', 18)}</button>
+    </div>
+  </li>`;
 }
 
 let rowSeq = 0;
@@ -61,10 +100,10 @@ export function courseRow(app, { title, sub = '', courses, more = '', alt = fals
       <div class="section-head">
         <div><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>
         <div style="display:flex;align-items:center;gap:14px">
-          ${more ? `<a class="more" href="${more}">عرض الكل</a>` : ''}
+          ${more ? `<a class="more" href="${more}">${L('See all', 'عرض الكل')}</a>` : ''}
           <div class="row-nav">
-            <button class="icon-btn" data-action="row-scroll" data-dir="prev" data-target="${id}" aria-label="السابق">${icon('chevR', 20)}</button>
-            <button class="icon-btn" data-action="row-scroll" data-dir="next" data-target="${id}" aria-label="التالي">${icon('chevL', 20)}</button>
+            <button class="icon-btn" data-action="row-scroll" data-dir="prev" data-target="${id}" aria-label="${L('Previous', 'السابق')}">${icon(backIcon(), 20)}</button>
+            <button class="icon-btn" data-action="row-scroll" data-dir="next" data-target="${id}" aria-label="${L('Next', 'التالي')}">${icon(fwdIcon(), 20)}</button>
           </div>
         </div>
       </div>
@@ -81,22 +120,28 @@ export function pathInfo(app, p) {
   return { courses, hours, done, total: courses.length, freeCerts, pct: courses.length ? Math.round((done / courses.length) * 100) : 0 };
 }
 
+export function pathAud(p) {
+  const a = p.aud || [];
+  if (a.includes('admins')) return a.includes('teachers') ? L('For everyone', 'للجميع') : L('For administrators', 'للإداريين');
+  return L('For teachers', 'للمعلمين');
+}
+
 export function pathCard(app, p) {
   const info = pathInfo(app, p);
-  const aud = (p.aud || []).includes('admins') ? ((p.aud || []).includes('teachers') ? 'للجميع' : 'للإداريين') : 'للمعلمين';
+  const doneText = L(`Completed ${fmtNum(info.done)} of ${fmtNum(info.total)}`, `أكملت ${fmtNum(info.done)} من ${fmtNum(info.total)}`);
   return `<a class="path-card" href="#/path/${esc(p.id)}" style="--c1:${esc(p.c1 || '#24008A')};--c2:${esc(p.c2 || '#E5096F')}">
     <div class="path-top">
       ${ribbonMark('ribbons')}
       <span class="path-ic">${icon(p.icon || 'route', 24)}</span>
-      <h3>${esc(p.title)}</h3>
+      <h3>${esc(pathTitle(p))}</h3>
     </div>
     <div class="path-body">
-      <p>${esc(p.summary)}</p>
-      ${app.user && info.done ? `<div><div class="bar" role="img" aria-label="أكملت ${info.done} من ${info.total}"><i style="width:${info.pct}%"></i></div><small class="hint">أكملت ${fmtNum(info.done)} من ${fmtNum(info.total)}</small></div>` : ''}
+      <p>${esc(tx(p, 'summary'))}</p>
+      ${app.user && info.done ? `<div><div class="bar" role="img" aria-label="${doneText}"><i style="width:${info.pct}%"></i></div><small class="hint">${doneText}</small></div>` : ''}
       <div class="path-stats">
         <span>${icon('book', 16)}${nCourses(info.total)}</span>
         <span>${icon('clock', 16)}${fmtHours(info.hours)}</span>
-        <span>${icon('users', 16)}${aud}</span>
+        <span>${icon('users', 16)}${pathAud(p)}</span>
       </div>
     </div>
   </a>`;
@@ -104,15 +149,15 @@ export function pathCard(app, p) {
 
 export function catTile(app, cat) {
   const count = app.catalog.courses.filter((c) => (c.cats || []).includes(cat.id)).length;
-  return `<a class="cat-tile" href="#/explore?cat=${esc(cat.id)}" style="--c1:${cat.c1};--c2:${cat.c2}">
+  return `<a class="cat-tile" href="#/certificates?cat=${esc(cat.id)}" style="--c1:${cat.c1};--c2:${cat.c2}">
     <span class="cat-icon">${icon(cat.icon, 24)}</span>
-    <span><strong>${esc(cat.name)}</strong><small>${nCourses(count)}</small></span>
+    <span><strong>${esc(catName(cat))}</strong><small>${nCourses(count)}</small></span>
   </a>`;
 }
 
 export function pageHead(title, sub = '', crumbs = []) {
   const c = crumbs.length
-    ? `<nav class="crumbs" aria-label="مسار التنقل">${crumbs.map(([href, label]) => (href ? `<a href="${href}">${esc(label)}</a>` : `<span>${esc(label)}</span>`)).join(icon('chevL', 14))}</nav>`
+    ? `<nav class="crumbs" aria-label="${L('Breadcrumb', 'مسار التنقل')}">${crumbs.map(([href, label]) => (href ? `<a href="${href}">${esc(label)}</a>` : `<span>${esc(label)}</span>`)).join(icon(fwdIcon(), 14))}</nav>`
     : '';
   return `<div class="page-head"><div class="wrap">${c}<h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div></div>`;
 }

@@ -1,19 +1,20 @@
 // "Find your course in a minute": five quick questions, then a ranked plan and a suggested path.
-import { esc, icon, fmtNum, nCourses, toast } from '../ui.js';
+import { esc, icon, fmtNum, nCourses, toast, catName } from '../ui.js';
 import { courseCard, isFreeCert, hasArabic, pathCard } from './components.js';
+import { L, fwdIcon, backIcon } from '../i18n.js';
 
 const quiz = { step: 0, role: '', interests: [], time: '', cert: '', lang: '' };
 
-const ROLES = [
-  { id: 'teacher', label: 'معلم/ة', hint: 'أدرّس مادة أو صفًا', icon: 'book', c1: '#24008A', c2: '#0A93E8' },
-  { id: 'admin_staff', label: 'إداري/ة', hint: 'شؤون الطلاب، القبول، المالية، السكرتارية', icon: 'kanban', c1: '#8E1290', c2: '#24008A' },
-  { id: 'leader', label: 'قيادة مدرسية', hint: 'منسق، رئيس قسم، وكيل، مدير', icon: 'compass', c1: '#E5096F', c2: '#F28A00' },
+const ROLES = () => [
+  { id: 'teacher', label: L('Teacher', 'معلم/ة'), hint: L('I teach a subject or a class', 'أدرّس مادة أو صفًا'), icon: 'book', c1: '#24008A', c2: '#0A93E8' },
+  { id: 'admin_staff', label: L('Administrative staff', 'إداري/ة'), hint: L('Student affairs, admissions, finance, office', 'شؤون الطلاب، القبول، المالية، السكرتارية'), icon: 'kanban', c1: '#8E1290', c2: '#24008A' },
+  { id: 'leader', label: L('School leadership', 'قيادة مدرسية'), hint: L('Coordinator, head of department, deputy, principal', 'منسق، رئيس قسم، وكيل، مدير'), icon: 'compass', c1: '#E5096F', c2: '#F28A00' },
 ];
 
-const TIMES = [
-  { id: 'short', label: 'أقل من ساعة', hint: 'دورات قصيرة أنجزها في جلسة', icon: 'clock' },
-  { id: 'mid', label: 'من ساعة إلى 3 ساعات', hint: 'دورة متوسطة خلال أسابيع', icon: 'calendar' },
-  { id: 'long', label: 'أكثر من 3 ساعات', hint: 'مستعد لدورة جامعية كاملة', icon: 'trophy' },
+const TIMES = () => [
+  { id: 'short', label: L('Less than an hour', 'أقل من ساعة'), hint: L('Short courses I can finish in one sitting', 'دورات قصيرة أنجزها في جلسة'), icon: 'clock' },
+  { id: 'mid', label: L('1 to 3 hours', 'من ساعة إلى 3 ساعات'), hint: L('A medium course over a few weeks', 'دورة متوسطة خلال أسابيع'), icon: 'calendar' },
+  { id: 'long', label: L('More than 3 hours', 'أكثر من 3 ساعات'), hint: L('Ready for a full university course', 'مستعد لدورة جامعية كاملة'), icon: 'trophy' },
 ];
 
 function interestOptions(app) {
@@ -33,37 +34,37 @@ function option(type, name, value, label, hint, ic, checked, colors = {}) {
 
 const STEPS = [
   {
-    title: 'ما دورك في المدرسة؟',
-    sub: 'نرشّح لك دورات تناسب عملك اليومي.',
-    body: () => ROLES.map((r) => option('radio', 'role', r.id, r.label, r.hint, r.icon, quiz.role === r.id, r)).join(''),
+    title: () => L('What is your role at school?', 'ما دورك في المدرسة؟'),
+    sub: () => L('We will suggest courses that fit your daily work.', 'نرشّح لك دورات تناسب عملك اليومي.'),
+    body: () => ROLES().map((r) => option('radio', 'role', r.id, r.label, r.hint, r.icon, quiz.role === r.id, r)).join(''),
     ready: () => !!quiz.role,
   },
   {
-    title: 'ما الذي تريد تطويره؟',
-    sub: 'اختر مجالًا واحدًا أو أكثر.',
-    body: (app) => interestOptions(app).map((c) => option('checkbox', 'interests', c.id, c.name, '', c.icon, quiz.interests.includes(c.id), c)).join(''),
+    title: () => L('What do you want to develop?', 'ما الذي تريد تطويره؟'),
+    sub: () => L('Choose one field or more.', 'اختر مجالًا واحدًا أو أكثر.'),
+    body: (app) => interestOptions(app).map((c) => option('checkbox', 'interests', c.id, catName(c), '', c.icon, quiz.interests.includes(c.id), c)).join(''),
     ready: () => quiz.interests.length > 0,
   },
   {
-    title: 'كم من الوقت لديك أسبوعيًا للتعلّم؟',
-    sub: 'كن واقعيًا، فالدورة القصيرة المكتملة أفضل من الطويلة المؤجلة.',
-    body: () => TIMES.map((t) => option('radio', 'time', t.id, t.label, t.hint, t.icon, quiz.time === t.id)).join(''),
+    title: () => L('How much time do you have each week for learning?', 'كم من الوقت لديك أسبوعيًا للتعلّم؟'),
+    sub: () => L('Be realistic: a short course you finish beats a long one you postpone.', 'كن واقعيًا، فالدورة القصيرة المكتملة أفضل من الطويلة المؤجلة.'),
+    body: () => TIMES().map((t) => option('radio', 'time', t.id, t.label, t.hint, t.icon, quiz.time === t.id)).join(''),
     ready: () => !!quiz.time,
   },
   {
-    title: 'هل تحتاج شهادة مجانية؟',
-    sub: 'بعض دورات الجامعات مجانية المحتوى لكن شهادتها برسوم.',
+    title: () => L('Do you need a free certificate?', 'هل تحتاج شهادة مجانية؟'),
+    sub: () => L('Some university courses are free to study but charge for the certificate.', 'بعض دورات الجامعات مجانية المحتوى لكن شهادتها برسوم.'),
     body: () =>
-      option('radio', 'cert', 'free', 'نعم، شهادة أو شارة مجانية فقط', 'نستبعد الدورات ذات الشهادة المدفوعة', 'award', quiz.cert === 'free') +
-      option('radio', 'cert', 'any', 'المهم المحتوى', 'أقبل الدراسة المجانية دون شهادة', 'book', quiz.cert === 'any'),
+      option('radio', 'cert', 'free', L('Yes, a free certificate or badge only', 'نعم، شهادة أو شارة مجانية فقط'), L('We leave out courses with a paid certificate', 'نستبعد الدورات ذات الشهادة المدفوعة'), 'award', quiz.cert === 'free') +
+      option('radio', 'cert', 'any', L('The content matters most', 'المهم المحتوى'), L('Free study without a certificate is fine', 'أقبل الدراسة المجانية دون شهادة'), 'book', quiz.cert === 'any'),
     ready: () => !!quiz.cert,
   },
   {
-    title: 'بأي لغة تفضّل أن تتعلم؟',
-    sub: 'معظم الدورات العالمية بالإنجليزية، وبعضها له نسخة عربية.',
+    title: () => L('Which language do you prefer to learn in?', 'بأي لغة تفضّل أن تتعلم؟'),
+    sub: () => L('Most international courses are in English, and some have an Arabic version.', 'معظم الدورات العالمية بالإنجليزية، وبعضها له نسخة عربية.'),
     body: () =>
-      option('radio', 'lang', 'ar', 'العربية إن وُجدت', 'نقدّم الدورات المتاحة بالعربية', 'globe', quiz.lang === 'ar') +
-      option('radio', 'lang', 'en', 'الإنجليزية مناسبة لي', 'كل الدورات متاحة لي', 'aa', quiz.lang === 'en'),
+      option('radio', 'lang', 'ar', L('Arabic where available', 'العربية إن وُجدت'), L('We put courses available in Arabic first', 'نقدّم الدورات المتاحة بالعربية'), 'globe', quiz.lang === 'ar') +
+      option('radio', 'lang', 'en', L('English works for me', 'الإنجليزية مناسبة لي'), L('Every course is open to me', 'كل الدورات متاحة لي'), 'aa', quiz.lang === 'en'),
     ready: () => !!quiz.lang,
   },
 ];
@@ -114,14 +115,14 @@ export function render(app) {
   if (quiz.step >= STEPS.length) return results(app);
   const step = STEPS[quiz.step];
   return `<div class="wrap quiz">
-    <div class="quiz-progress" role="progressbar" aria-valuemin="1" aria-valuemax="${STEPS.length}" aria-valuenow="${quiz.step + 1}" aria-label="السؤال ${quiz.step + 1} من ${STEPS.length}">${STEPS.map((_, i) => `<i class="${i <= quiz.step ? 'on' : ''}"></i>`).join('')}</div>
-    <p class="hint" style="margin:0">السؤال ${fmtNum(quiz.step + 1)} من ${fmtNum(STEPS.length)}</p>
-    <h1>${esc(step.title)}</h1>
-    <p style="color:var(--muted)">${esc(step.sub)}</p>
+    <div class="quiz-progress" role="progressbar" aria-valuemin="1" aria-valuemax="${STEPS.length}" aria-valuenow="${quiz.step + 1}" aria-label="${L(`Question ${quiz.step + 1} of ${STEPS.length}`, `السؤال ${quiz.step + 1} من ${STEPS.length}`)}">${STEPS.map((_, i) => `<i class="${i <= quiz.step ? 'on' : ''}"></i>`).join('')}</div>
+    <p class="hint" style="margin:0">${L(`Question ${fmtNum(quiz.step + 1)} of ${fmtNum(STEPS.length)}`, `السؤال ${fmtNum(quiz.step + 1)} من ${fmtNum(STEPS.length)}`)}</p>
+    <h1>${esc(step.title())}</h1>
+    <p style="color:var(--muted)">${esc(step.sub())}</p>
     <div class="options">${step.body(app)}</div>
     <div class="quiz-nav">
-      ${quiz.step > 0 ? `<button class="btn btn-ghost" data-action="quiz-back">${icon('chevR', 18)}السابق</button>` : '<span></span>'}
-      <button class="btn btn-accent" data-action="quiz-next" ${step.ready() ? '' : 'disabled'}>${quiz.step === STEPS.length - 1 ? 'اعرض خطتي' : 'التالي'}${icon('chevL', 18)}</button>
+      ${quiz.step > 0 ? `<button class="btn btn-ghost" data-action="quiz-back">${icon(backIcon(), 18)}${L('Back', 'السابق')}</button>` : '<span></span>'}
+      <button class="btn btn-accent" data-action="quiz-next" ${step.ready() ? '' : 'disabled'}>${quiz.step === STEPS.length - 1 ? L('Show my plan', 'اعرض خطتي') : L('Next', 'التالي')}${icon(fwdIcon(), 18)}</button>
     </div>
   </div>`;
 }
@@ -131,14 +132,18 @@ function results(app) {
   const path = bestPath(app);
   return `<div class="wrap quiz" style="max-width:1100px">
     <div class="quiz-progress">${STEPS.map(() => '<i class="on"></i>').join('')}</div>
-    <h1>خطتك المقترحة</h1>
-    <p style="color:var(--muted)">${list.length ? `اخترنا لك ${nCourses(list.length)} حسب إجاباتك. ابدأ بالأولى هذا الأسبوع.` : 'لم نجد تطابقًا كاملًا. جرّب اختيار مجالات أكثر أو قبول الدورات ذات الشهادة المدفوعة.'}</p>
+    <h1>${L('Your suggested plan', 'خطتك المقترحة')}</h1>
+    <p style="color:var(--muted)">${
+      list.length
+        ? L(`We picked ${nCourses(list.length)} from your answers. Start with the first one this week.`, `اخترنا لك ${nCourses(list.length)} حسب إجاباتك. ابدأ بالأولى هذا الأسبوع.`)
+        : L('We found no full match. Try choosing more fields, or accept courses with a paid certificate.', 'لم نجد تطابقًا كاملًا. جرّب اختيار مجالات أكثر أو قبول الدورات ذات الشهادة المدفوعة.')
+    }</p>
     <div class="chips" style="margin:16px 0 22px">
-      ${list.length ? `<button class="btn btn-accent" data-action="quiz-save">${icon('bookmark', 18)}أضفها كلها إلى خطتي</button>` : ''}
-      <button class="btn btn-ghost" data-action="quiz-restart">${icon('refresh', 18)}أعد الإجابة</button>
+      ${list.length ? `<button class="btn btn-accent" data-action="quiz-save">${icon('bookmark', 18)}${L('Add them all to my plan', 'أضفها كلها إلى خطتي')}</button>` : ''}
+      <button class="btn btn-ghost" data-action="quiz-restart">${icon('refresh', 18)}${L('Answer again', 'أعد الإجابة')}</button>
     </div>
     ${list.length ? `<div class="grid-cards">${list.map((c) => courseCard(app, c)).join('')}</div>` : ''}
-    ${path ? `<h2 style="margin-top:36px">ومسار يناسبك</h2><div class="path-grid" style="max-width:420px">${pathCard(app, path)}</div>` : ''}
+    ${path ? `<h2 style="margin-top:36px">${L('And a path that suits you', 'ومسار يناسبك')}</h2><div class="path-grid" style="max-width:420px">${pathCard(app, path)}</div>` : ''}
   </div>`;
 }
 
@@ -170,7 +175,7 @@ export const actions = {
     app.rerender();
   },
   'quiz-save': async (app) => {
-    if (!app.requireUser('أنشئ حسابك لتحفظ خطتك وتتابعها.', () => actions['quiz-save'](app))) return;
+    if (!app.requireUser(L('Create your account to save your plan and follow it.', 'أنشئ حسابك لتحفظ خطتك وتتابعها.'), () => actions['quiz-save'](app))) return;
     let added = 0;
     for (const c of recommend(app)) {
       if (!app.progress.has(c.id)) {
@@ -185,7 +190,7 @@ export const actions = {
     } catch {
       /* saving interests is a bonus */
     }
-    toast(added ? `أضفنا ${nCourses(added)} إلى خطتك` : 'هذه الدورات في خطتك بالفعل');
+    toast(added ? L(`Added ${nCourses(added)} to your plan`, `أضفنا ${nCourses(added)} إلى خطتك`) : L('These courses are already in your plan', 'هذه الدورات في خطتك بالفعل'));
     app.go('#/me?tab=saved');
   },
 };
