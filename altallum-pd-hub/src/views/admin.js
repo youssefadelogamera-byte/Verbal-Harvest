@@ -457,7 +457,6 @@ const PANELS = {
         </div>
         <div class="form-card"><h2>${L('Training lead', 'مسؤول التدريب')}</h2>
           ${pair(L('Name on the site and certificates', 'الاسم كما يظهر في الموقع والشهادات'), 'ownerName', 'ownerNameEn', 80)}
-          ${pair(L('Job title', 'المسمى الوظيفي'), 'ownerTitle', 'ownerTitleEn', 120)}
           <label class="field"><span>${L('Designer name shown on the interface', 'اسم المصمم كما يظهر على الواجهة')}</span><input name="designedBy" value="${esc(designer(s))}" dir="ltr" maxlength="80"><small>${L(
             'Shown on the home page, at the bottom of every page and in the sign-in window.',
             'يظهر في الصفحة الرئيسية وأسفل كل الصفحات ونافذة الدخول.'
@@ -1012,8 +1011,6 @@ export const forms = {
         schoolNameEn: d.schoolNameEn,
         ownerName: d.ownerName,
         ownerNameEn: d.ownerNameEn,
-        ownerTitle: d.ownerTitle,
-        ownerTitleEn: d.ownerTitleEn,
         ownerMessage: d.ownerMessage,
         ownerMessageEn: d.ownerMessageEn,
         designedBy: d.designedBy,

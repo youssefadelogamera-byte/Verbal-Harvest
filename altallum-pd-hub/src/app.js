@@ -290,7 +290,7 @@ function renderFooter() {
       <div>
         <div class="footer-brand"><img src="${LOGO}" alt="${esc(school)}" width="75" height="50"><div><strong>${esc(st(s, 'platformName') || L('Irtiqa', 'ارتقاء'))}</strong><span>${esc(st(s, 'platformTagline'))}</span></div></div>
         ${designCredit(s, 'on-dark')}
-        <p>${L(`Supervised by ${esc(st(s, 'ownerName'))}, ${esc(st(s, 'ownerTitle'))}.`, `إشراف ${esc(s.ownerName || '')}، ${esc(s.ownerTitle || '')}.`)}</p>
+        ${st(s, 'ownerName') ? `<p class="footer-owner">${L('Supervised by', 'إشراف')} <strong>${esc(st(s, 'ownerName'))}</strong></p>` : ''}
       </div>
       <div>
         <h3>${L('Browse', 'تصفّح')}</h3>

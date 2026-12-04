@@ -54,8 +54,8 @@ export function render(app) {
       'تحفظ المنصة اسمك وبريدك ودورك وتقدّمك في الدورات فقط، ويطّلع عليها مسؤول التدريب لمتابعة خطة التطوير المهني في المدرسة. لا نرسل بياناتك إلى منصات الدورات، فالتسجيل فيها يتم منك مباشرة.'
     )}</p>
     <p class="hint">${designer(s) ? `${L('Designed by', 'تصميم')} <bdi dir="ltr">${esc(designer(s))}</bdi>. ` : ''}${L(
-      `Run by ${esc(st(s, 'ownerName'))}, ${esc(st(s, 'ownerTitle'))}, ${esc(school)}.`,
-      `يشرف عليها ${esc(s.ownerName)}، ${esc(s.ownerTitle)}، ${esc(school)}.`
+      `Run by ${esc(st(s, 'ownerName'))}, ${esc(school)}.`,
+      `يشرف عليها ${esc(s.ownerName)}، ${esc(school)}.`
     )}</p>
   </div></section>`;
 }

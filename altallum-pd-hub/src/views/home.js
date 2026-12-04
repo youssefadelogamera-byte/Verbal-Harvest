@@ -204,7 +204,7 @@ function ownerBlock(app) {
   return `<div class="owner-card">
     <h2>${L('A word from the training lead', 'كلمة مسؤول التدريب')}</h2>
     <blockquote>${esc(st(s, 'ownerMessage'))}</blockquote>
-    <div class="owner-sign">${avatar(st(s, 'ownerName'), 52)}<div><strong>${esc(st(s, 'ownerName'))}</strong><small>${esc(st(s, 'ownerTitle'))}</small></div></div>
+    <div class="owner-sign">${avatar(st(s, 'ownerName'), 52)}<div><strong>${esc(st(s, 'ownerName'))}</strong></div></div>
   </div>`;
 }
 

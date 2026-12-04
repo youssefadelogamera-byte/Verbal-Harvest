@@ -256,7 +256,7 @@ export function renderRecord(app) {
       }
       <div class="record-foot">
         <span>${L('Issued on', 'تاريخ الإصدار:')} ${esc(fmtDate(new Date().toISOString()))}</span>
-        <span>${L('Approved by', 'اعتماد:')} ${esc(setting(s, 'ownerName'))}${sep()}${esc(setting(s, 'ownerTitle'))}</span>
+        <span>${L('Approved by', 'اعتماد:')} ${esc(setting(s, 'ownerName'))}</span>
       </div>
     </article>
   </div>`;

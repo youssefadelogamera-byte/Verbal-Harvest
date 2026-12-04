@@ -127,7 +127,7 @@ export function renderCertificate(app, route) {
           `أتمّ بنجاح مسار «${esc(pathTitle(p))}» الذي يضم ${nCourses(info.total)} من ${esc(providers)} وغيرها، بإجمالي ${fmtHours(info.hours)} تقريبًا من التعلّم المهني.`
         )}</p>
         <div class="cert-sign">
-          <div><strong>${esc(st(s, 'ownerName'))}</strong>${esc(st(s, 'ownerTitle'))}</div>
+          <div><strong>${esc(st(s, 'ownerName'))}</strong></div>
           <div><strong>${esc(fmtDate(last || new Date().toISOString()))}</strong>${L('Date completed', 'تاريخ الإتمام')}</div>
         </div>
       </div>

@@ -1894,6 +1894,8 @@ textarea {
 .owner-sign strong {
   display: block;
   color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
 }
 
 .owner-sign small {
@@ -3279,8 +3281,9 @@ tr.is-hidden td {
 
 .design-name {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.08em;
+  font-weight: 800;
+  font-size: 1.5em;
+  line-height: 1.15;
   letter-spacing: 0.01em;
   background: linear-gradient(100deg, var(--indigo), var(--orchid) 55%, var(--magenta));
   -webkit-background-clip: text;
@@ -3290,15 +3293,32 @@ tr.is-hidden td {
 
 .design-credit.on-hero {
   margin-top: 18px;
-  padding: 6px 14px 6px 16px;
+  padding-block: 8px;
+  padding-inline: 16px 20px;
+  font-size: 1rem;
+  color: var(--ink);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.75);
   border: 1px solid var(--mist-2);
 }
 
 .design-credit.on-dark {
+  color: rgba(255, 255, 255, 0.9);
+  margin: 6px 0 10px;
+  font-size: 1.05rem;
+}
+
+.footer-owner {
+  margin: 0;
   color: rgba(255, 255, 255, 0.85);
-  margin-bottom: 6px;
+  font-size: 1.05rem;
+}
+
+.footer-owner strong {
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.3em;
 }
 
 .design-credit.on-dark .ic {
