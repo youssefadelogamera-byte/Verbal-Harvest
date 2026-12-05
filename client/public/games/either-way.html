@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Either Way Grammar Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE   occasion: a bright classroom quest for 12 to 13 year olds, playful but clear
+   IDEA    a walking trail of wooden signposts: every answer is a sign at a fork in the road
+   PICTURE wide trail map with river bridge, marsh, weather-vane peak and crossroads; a hiker walks on each answer
+   COLOUR  sky blue ground, meadow greens, signpost wood, tomato accent, gold stars; night sky in dark
+   TYPE    Lilita One for signs and titles, Nunito for text
+   LAYOUT  sky header, full-bleed map, stage chips under their landmarks, question card + rule aside; phone stacks */
+:root{color-scheme:light dark;
+--bg:light-dark(#e4f4ff,#0c1729);--ink:light-dark(#17202e,#edf2fb);--muted:light-dark(#4b5568,#a9b5c9);
+--card:light-dark(#ffffff,#15253e);--line:light-dark(#c9dbe8,#2c4062);--paper:light-dark(#f1f8ff,#1c3152);
+--title:light-dark(#0e2846,#ffffff);--subink:light-dark(#1b3a5c,#c7d5ec);--segbg:light-dark(#ffffff8c,#ffffff1c);
+--wood:light-dark(#b8763a,#a8682f);--wood2:light-dark(#8a5426,#6e4019);--sign:light-dark(#f7d39a,#ecc485);--signink:#2b1a0a;
+--blank:light-dark(#8a5426,#f2b872);--hintbg:light-dark(#fff3d1,#3a3116);
+--accent:#ff5a3c;--go:#d9452c;--gold:#ffc23d;--teamA:#ff5a3c;--teamB:#2f7bff;
+--ok:light-dark(#16804a,#46d488);--okbg:light-dark(#ddf5e6,#123a27);--bad:light-dark(#cc3328,#ff8173);--badbg:light-dark(#fde4df,#44201c);
+--sky1:light-dark(#8fd4ff,#0a1530);--sky2:light-dark(#e6f6ff,#25426e);--sun:light-dark(#ffd23f,#f1eee0);--glow:light-dark(#fff3b0,#34528a);
+--mooncut:light-dark(#0000,#203a64);--twinkle:light-dark(#0000,#ffffffcc);--cloud:light-dark(#ffffff,#34507d);--far:light-dark(#a6cde9,#233a5f);
+--rock:light-dark(#8193b3,#41557a);--rock2:light-dark(#66789a,#33466a);--snow:light-dark(#ffffff,#d6e0ef);--vane:light-dark(#26324b,#e9eef8);
+--h1:light-dark(#93d77d,#2c5a3b);--h2:light-dark(#62bd60,#24502f);--soil:light-dark(#2e6b3a,#112b1a);
+--leaf:light-dark(#2f8a45,#1d5630);--leaf2:light-dark(#55b45f,#2c6c40);--trunk:light-dark(#7a4a22,#5a3618);
+--path:light-dark(#f5dca4,#b89a62);--pathedge:light-dark(#d2ab64,#8a7041);--water:light-dark(#4cb6ef,#2c6ea6);--water2:light-dark(#a5e0ff,#5b9bd0);
+--marsh:light-dark(#5aa98f,#2a5e51);--reed:light-dark(#5f8a25,#4a6a20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Lilita One","Arial Rounded MT Bold",Nunito,sans-serif;font-weight:400}
+button{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.top{background:var(--sky1);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:14px max(4vw,16px) 8px}
+.top h1{margin:0;font-size:clamp(34px,4.4vw,46px);line-height:1.05;color:var(--title)}
+.sub{margin:2px 0 0;font-size:15px;color:var(--subink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;background:var(--segbg);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;min-height:40px;padding:6px 14px;border-radius:9px;font-weight:800;cursor:pointer;color:var(--title)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0003}
+.scores{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:4px 14px;min-height:44px}
+.pill span{font-size:13px;color:var(--muted);font-weight:800}
+.pill b{font:24px "Lilita One",Nunito,sans-serif;font-variant-numeric:tabular-nums}
+.pill i{width:12px;height:12px;border-radius:50%;background:var(--tc)}
+.pill.on{box-shadow:inset 0 0 0 3px var(--tc)}
+.map{position:relative;height:clamp(170px,23vw,280px);background:var(--sky2)}
+.map svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--soil)}
+.st{position:relative;border:0;background:none;color:#fff;padding:10px 6px 12px;cursor:pointer;display:grid;justify-items:center;gap:1px;text-align:center}
+.st:hover{background:#ffffff14}
+.st.cur{background:#ffffff26}
+.st.cur::before{content:"";position:absolute;top:-9px;left:50%;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:var(--gold)}
+.st:focus-visible{outline:3px solid var(--gold);outline-offset:-4px}
+.sn{font-size:13px;opacity:.85;font-weight:700}
+.nm{font:19px/1.1 "Lilita One",Nunito,sans-serif}
+.sh{display:none}
+.stars{display:inline-flex;gap:2px}
+.star{width:16px;height:16px;fill:#ffffff45}
+.star.on{fill:var(--gold)}
+.wrap{max-width:1180px;margin:0 auto;padding:24px max(4vw,16px) 56px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:20px}
+.card{padding:clamp(18px,3vw,32px)}
+.side{display:grid;gap:16px}
+.panel{padding:18px 20px}
+.panel h2{margin:0 0 6px;font-size:22px;line-height:1.1}
+.panel p{margin:0 0 10px}
+.small{font-size:14px;color:var(--muted)}
+.big{margin:0 0 10px;font-size:clamp(30px,4vw,42px);line-height:1.05;text-wrap:balance}
+.rule{font-size:19px;margin:0 0 12px;max-width:60ch}
+.muted{color:var(--muted)}
+.ex{list-style:none;padding:0;margin:12px 0 18px;display:grid;gap:8px}
+.ex li{display:flex;gap:10px;align-items:flex-start;font-weight:700}
+.ic{width:22px;height:22px;flex:none;margin-top:2px}
+.ic.lg{width:34px;height:34px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:18px}
+.btn{border:0;border-radius:12px;min-height:48px;padding:10px 20px;font-weight:800;font-size:17px;cursor:pointer}
+.btn.go{background:var(--go);color:#fff;box-shadow:inset 0 -4px 0 #0003}
+.btn.go:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;border:2px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--wood)}
+.btn.sm{min-height:44px;padding:6px 14px;font-size:15px}
+.btn:disabled{opacity:.45;cursor:default;filter:none}
+.btn:focus-visible,.w:focus-visible,.seg button:focus-visible{outline:3px solid var(--teamB);outline-offset:2px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.qno{font:20px "Lilita One",Nunito,sans-serif;color:var(--blank)}
+.kind{font-weight:800;color:var(--muted)}
+.meta .btn{margin-left:auto}
+.turn{display:inline-flex;align-items:center;gap:6px;font-weight:800}
+.turn i{width:12px;height:12px;border-radius:50%;background:var(--tc)}
+.hintbox{background:var(--hintbg);border-radius:12px;padding:10px 14px;margin:12px 0 0;font-weight:700}
+.sent{font-weight:800;font-size:clamp(21px,3vw,28px);line-height:1.45;margin:16px 0 20px;outline:none;text-wrap:pretty}
+.ask{font-weight:800;font-size:19px;margin:14px 0 14px;outline:none}
+.blank{display:inline-block;min-width:4.2em;padding:0 .2em;border-bottom:4px dashed var(--wood);text-align:center;color:var(--blank);line-height:1.2}
+.blank.ok{border-bottom-style:solid;border-color:var(--ok);color:var(--ok)}
+.blank.bad{border-bottom-style:solid;border-color:var(--ok);color:var(--ok)}
+.blank s{color:var(--bad);margin-right:.3em}
+.pair{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 4px}
+.pair span{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-weight:800;font-size:20px}
+.post{position:relative;display:grid;gap:12px;padding:4px 0 22px}
+.post::before{content:"";position:absolute;left:50%;top:-8px;bottom:6px;width:18px;margin-left:-9px;background:linear-gradient(90deg,var(--wood2),var(--wood) 55%,var(--wood2));border-radius:5px}
+.post::after{content:"";position:absolute;left:50%;bottom:0;width:120px;height:16px;margin-left:-60px;background:var(--h2);border-radius:60px 60px 0 0}
+.sign{position:relative;z-index:1;width:min(100%,max(60%,14rem));justify-self:start;min-height:58px;padding:12px 46px 12px 20px;border:0;text-align:left;cursor:pointer;font:22px/1.2 "Lilita One",Nunito,sans-serif;color:var(--signink);background:var(--sign) repeating-linear-gradient(0deg,#0000 0 9px,#7a46140f 9px 11px);box-shadow:inset 0 -5px 0 #0000001f;clip-path:polygon(0 0,calc(100% - 26px) 0,100% 50%,calc(100% - 26px) 100%,0 100%);transition:transform .15s}
+.sign:nth-child(even){justify-self:end;text-align:right;padding:12px 20px 12px 46px;clip-path:polygon(26px 0,100% 0,100% 100%,26px 100%,0 50%)}
+.sign:not(:disabled):hover{transform:translateX(5px)}
+.sign:nth-child(even):not(:disabled):hover{transform:translateX(-5px)}
+.sign:focus-visible{outline:3px solid var(--signink);outline-offset:-8px}
+.sign .k{font:800 13px Nunito,sans-serif;opacity:.6;margin-right:10px;vertical-align:middle}
+.sign:nth-child(even) .k{float:left}
+.post.long .sign{width:96%;font:800 18px/1.35 Nunito,sans-serif}
+.sign.right{background:#1d9a56;color:#fff}
+.sign.wrong{background:#d6342a;color:#fff}
+.sign.dim{opacity:.45}
+.sign:disabled{cursor:default}
+.words,.bank,.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.w{min-height:46px;padding:6px 13px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:20px;cursor:pointer;color:var(--ink)}
+.w:not(:disabled):hover{border-color:var(--wood)}
+.w:disabled{cursor:default}
+.w.right{background:#1d9a56;border-color:#1d9a56;color:#fff}
+.w.wrong{background:#d6342a;border-color:#d6342a;color:#fff}
+.w.target{border:2px dashed var(--bad);color:var(--bad)}
+.line{min-height:70px;border:3px dashed var(--line);border-radius:14px;padding:10px;margin-bottom:14px;background:var(--paper)}
+.line.ok{border-style:solid;border-color:var(--ok)}
+.line.bad{border-style:solid;border-color:var(--bad)}
+.tile{background:var(--sign);color:var(--signink);border-color:var(--wood)}
+.stop{font-weight:800;font-size:24px}
+.fb{margin-top:20px;border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:start}
+.fb.ok{background:var(--okbg)}
+.fb.bad{background:var(--badbg)}
+.fb p{margin:0 0 4px}
+.fbt{font:24px "Lilita One",Nunito,sans-serif}
+.pts{font:800 15px Nunito,sans-serif;background:var(--gold);color:#3a2600;border-radius:999px;padding:2px 10px;margin-left:10px;vertical-align:middle}
+.fb .btn{grid-column:1/-1;justify-self:end}
+.dots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:8px 0 12px}
+.dots i{height:12px;border-radius:6px;background:var(--line)}
+.dots i.ok{background:var(--ok)}
+.dots i.bad{background:var(--bad)}
+.dots i.now{background:var(--wood)}
+.done{text-align:center;padding:12px 0}
+.done .row{justify-content:center}
+.done .rule{margin-inline:auto}
+.bigstars{display:flex;justify-content:center;gap:10px;margin-bottom:8px}
+.bigstars .star{width:64px;height:64px;fill:var(--line)}
+.bigstars .star.on{fill:var(--gold)}
+.bars{display:grid;gap:10px;margin:16px 0 22px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto auto;gap:12px;align-items:center;font-weight:800}
+.track{height:14px;border-radius:7px;background:var(--paper);overflow:hidden}
+.track i{display:block;height:100%;background:var(--ok);border-radius:7px}
+.bar b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .star{fill:var(--line)}
+.bar .star.on{fill:var(--gold)}
+.card h3{font-size:24px;margin:0 0 8px}
+.review{padding-left:1.4em;margin:0;display:grid;gap:10px}
+.review span{display:block;color:var(--muted)}
+.askbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 32px));z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:2px solid var(--wood);border-radius:16px;padding:12px 14px;box-shadow:0 8px 24px #0004}
+.askbar[hidden]{display:none}
+.askbar span{flex:1 1 200px;font-weight:800}
+.legA,.legB{transform-box:fill-box;transform-origin:50% 0}
+.walk .legA{animation:swing .36s linear infinite}
+.walk .legB{animation:swing .36s linear infinite reverse}
+@keyframes swing{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-22deg)}}
+@media(min-width:900px){.side{position:sticky;top:16px}}
+@media(max-width:899px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lg-n{display:none}.sh{display:inline}.nm{font-size:15px}.st{padding:8px 2px 10px}.bar{grid-template-columns:minmax(0,1fr) auto auto}.bar .track{grid-column:1/-1;grid-row:2}.pair span{font-size:18px}.w{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="var(--ok)"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-bad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="var(--bad)"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></symbol>
+</svg>
+<header class="top">
+  <div><h1>Either Way</h1><p class="sub">A grammar trail for <b>either … or</b>, <b>neither … nor</b> and <b>whether</b></p></div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Players"><button id="m-solo" aria-pressed="true">Solo</button><button id="m-teams" aria-pressed="false">Two teams</button></div>
+    <div class="scores" id="scores"></div>
+  </div>
+</header>
+<div class="map"><svg id="mapsvg" role="img" aria-label="Trail map: Either Bridge, Neither Marsh, Whether Peak and the Crossroads">
+<g id="scene"></g>
+<g id="hiker" aria-hidden="true">
+ <ellipse cx="0" cy="0" rx="12" ry="3.2" fill="#0003"/>
+ <g class="legB"><path d="M2 -15 L4 -1" stroke="#33261b" stroke-width="4.5" stroke-linecap="round"/></g>
+ <path d="M10 -25 L15 0" stroke="#7a471d" stroke-width="2.6" stroke-linecap="round"/>
+ <rect x="-13" y="-34" width="9" height="15" rx="3.5" fill="#2f6fd6"/><rect x="-13" y="-34" width="9" height="4" rx="2" fill="#1f4f9e"/>
+ <rect x="-6" y="-34" width="12" height="21" rx="5" fill="#ff5a3c"/><rect x="-6" y="-33" width="12" height="4" rx="2" fill="#ffc23d"/>
+ <g class="legA"><path d="M-2 -15 L-4 -1" stroke="#3f2f22" stroke-width="4.5" stroke-linecap="round"/></g>
+ <path d="M1 -27 L10 -24" stroke="#d9452c" stroke-width="4.5" stroke-linecap="round"/>
+ <circle cx="1" cy="-40" r="7.5" fill="#f1c19a"/><circle cx="5" cy="-41" r="1.2" fill="#2a1a0c"/>
+ <path d="M-8 -43.5h18" stroke="#26364f" stroke-width="3" stroke-linecap="round"/><path d="M-5 -44v-6a3 3 0 0 1 3-3h5a3 3 0 0 1 3 3v6z" fill="#26364f"/>
+</g></svg></div>
+<nav class="stages" id="stages" aria-label="Stages"></nav>
+<main class="wrap">
+  <section class="card" id="card"></section>
+  <aside class="side" id="side"></aside>
+</main>
+<div class="askbar" id="askbar" hidden><span id="askmsg"></span><button class="btn go sm" id="askyes">Start again</button><button class="btn ghost sm" id="askno">Keep playing</button></div>
+<p class="sr" id="say" aria-live="polite"></p>
+<script>
+{
+const STAGES=[
+{name:'Either Bridge',short:'Either',
+ rule:'Use <b>either … or</b> to give a choice between two things. Either always pairs with or, and the words after either and or should match in form.',
+ ex:[[1,'We can either walk or cycle.'],[0,'We can either walk nor cycle.'],[0,'We can either walk or cycling.']],
+ bank:[
+ {t:'c',s:'You can ___ text me or call me after school.',o:['either','neither','whether'],a:0,h:'It’s a choice between two actions, and the sentence is positive.',y:'Either … or offers a choice: text me or call me.'},
+ {t:'c',s:'We’ll go to the beach either on Saturday ___ on Sunday.',o:['or','nor','and'],a:0,h:'Which word is either’s partner?',y:'Either always pairs with or. Nor belongs with neither.'},
+ {t:'c',s:'For your project, you can either write a poem or ___ a comic.',o:['draw','drawing','to draw'],a:0,h:'Match the form of “write”.',y:'Keep both choices in the same form: either write … or draw.'},
+ {t:'e',s:'Either Maya nor Leo will read the poem aloud.',w:2,f:'or',h:'Look for either’s partner.',y:'Either goes with or, never with nor.'},
+ {t:'e',s:'We can either take the bus or walking to school.',w:7,f:'walk',h:'Compare the verbs after either and after or.',y:'Both choices need the same form: take the bus or walk.'},
+ {t:'b',s:['Either Sam or Priya will feed the dog.','Either Priya or Sam will feed the dog.'],h:'Start with Either, then the first name.',y:'Either + first choice + or + second choice, then the verb.'},
+ {t:'c',s:'Both seats are free, so you can sit on ___ side.',o:['either','neither','both'],a:0,h:'You can pick one side. It doesn’t matter which.',y:'Either + a singular noun means one or the other: either side.'},
+ {t:'j',p:['You can borrow my pen.','Or you can borrow my pencil.'],o:['You can borrow either my pen or my pencil.','You can borrow either my pen nor my pencil.','You can borrow neither my pen or my pencil.'],a:0,h:'This is a positive choice between two things.',y:'Either my pen or my pencil: you can have one of the two.'},
+ {t:'c',s:'Either the bus ___ the train will get you to the museum.',o:['or','nor','either'],a:0,h:'Either needs its partner.',y:'Either the bus or the train: one of them will get you there.'},
+ {t:'c',s:'I’ll ___ phone you tonight or see you at lunch tomorrow.',o:['either','whether','neither'],a:0,h:'Two possible plans, and the sentence is positive.',y:'Either … or: I’ll do one of these two things.'}]},
+{name:'Neither Marsh',short:'Neither',
+ rule:'<b>Neither … nor</b> means “not this one and not that one”. It is already negative, so don’t add not or n’t. Neither always pairs with nor.',
+ ex:[[1,'I like neither tea nor coffee.'],[0,'I don’t like neither tea nor coffee.'],[0,'I like neither tea or coffee.']],
+ bank:[
+ {t:'c',s:'___ Jack nor Ella remembered their PE kit.',o:['Neither','Either','Whether'],a:0,h:'Look at the partner word: nor.',y:'Nor pairs with neither: not Jack and not Ella.'},
+ {t:'c',s:'The film was neither scary ___ funny.',o:['nor','or','and'],a:0,h:'What is neither’s partner?',y:'Neither … nor: the film was not scary and not funny.'},
+ {t:'e',s:'I didn’t see neither the teacher nor the head.',w:1,c:'I saw neither the teacher nor the head.',h:'Count the negatives.',y:'Neither is already negative, so drop didn’t. You could also say: I didn’t see either of them.'},
+ {t:'e',s:'Neither my brother or my sister likes broccoli.',w:3,f:'nor',h:'Look for neither’s partner.',y:'Neither pairs with nor, not or.'},
+ {t:'j',p:['Tom can’t swim.','Ana can’t swim.'],o:['Neither Tom nor Ana can swim.','Neither Tom nor Ana can’t swim.','Either Tom nor Ana can swim.'],a:0,h:'Neither already makes the sentence negative.',y:'Neither … nor is already negative, so the verb is can, not can’t.'},
+ {t:'b',s:['Neither the map nor the compass was useful.','Neither the compass nor the map was useful.'],h:'Begin with Neither and finish with the verb and useful.',y:'Neither + thing + nor + thing, then the verb.'},
+ {t:'c',s:'We had ___ the time nor the money for a holiday.',o:['neither','either','no'],a:0,h:'Find the word that partners nor.',y:'Neither the time nor the money: no time and no money.'},
+ {t:'c',s:'My phone is ___ charged nor connected to the Wi-Fi.',o:['neither','not','either'],a:0,h:'Find the word that partners nor.',y:'Neither charged nor connected: not charged and not connected.'},
+ {t:'c',s:'I asked two friends for help, but ___ of them had time.',o:['neither','either','nor'],a:0,h:'“but” warns you the answer is no.',y:'Neither of them = not one and not the other.'},
+ {t:'c',s:'She neither called ___ sent a message.',o:['nor','or','neither'],a:0,h:'What is neither’s partner?',y:'Neither called nor sent: she did not do either thing.'}]},
+{name:'Whether Peak',short:'Whether',
+ rule:'Use <b>whether … or</b> for two possibilities, often after ask, wonder, decide, know and not sure. <b>Whether or not</b> means “in both cases”. Don’t mix it up with <b>weather</b> (rain, sun, wind).',
+ ex:[[1,'I can’t decide whether to stay or go.'],[1,'We’ll play whether or not it rains.'],[0,'I can’t decide weather to stay or go.']],
+ bank:[
+ {t:'c',s:'I can’t decide ___ to wear the blue jacket or the black one.',o:['whether','weather','either'],a:0,h:'You are choosing between two possibilities after “decide”.',y:'Decide whether to … or …: whether shows the two possibilities.'},
+ {t:'c',s:'The ___ was so stormy that the trip was cancelled.',o:['weather','whether'],a:0,h:'Is this about rain and wind, or about a choice?',y:'Weather means rain, wind and sun. Whether is for choices.'},
+ {t:'c',s:'We’re playing the match ___ it rains or not.',o:['whether','either','if'],a:0,h:'You mean “in both cases”.',y:'Whether … or not means it doesn’t matter: we play in both cases. If can’t be used this way.'},
+ {t:'e',s:'She asked weather we had finished our homework.',w:2,f:'whether',h:'One word sounds right but is spelt for a different meaning.',y:'Weather is rain and sun. For a question or a choice, use whether.'},
+ {t:'c',s:'Mr Khan wondered ___ the class had understood.',o:['whether','either','neither'],a:0,h:'Wonder is often followed by this word.',y:'Wonder whether: he didn’t know if they had understood or not.'},
+ {t:'c',s:'It depends on ___ the bus is on time.',o:['whether','if','either'],a:0,h:'What comes straight after a preposition like “on”?',y:'After a preposition (on, about, of), use whether, not if.'},
+ {t:'b',s:['I don’t know whether to laugh or cry.','I don’t know whether to cry or laugh.'],h:'I don’t know + whether + to + verb.',y:'Whether to + verb + or + verb shows two options.'},
+ {t:'c',s:'___ or not you agree, you have to listen.',o:['Whether','Weather','Either'],a:0,h:'You mean “in both cases”.',y:'Whether or not = in both cases: you agree or you don’t.'},
+ {t:'e',s:'We talked about if we should start a school band.',w:3,f:'whether',h:'Look at the word after “about”.',y:'After a preposition like about, use whether, not if.'},
+ {t:'j',p:['Will it snow tomorrow?','I want to know.'],o:['I want to know whether it will snow tomorrow.','I want to know whether will it snow tomorrow.','I want to know weather it will snow tomorrow.'],a:0,h:'After whether, use normal statement order.',y:'Keep statement order after whether: it will snow, not will it snow.'}]},
+{name:'Crossroads',short:'Cross­roads',
+ rule:'With either … or and neither … nor, the verb agrees with the <b>nearer</b> subject. To agree with a negative, say <b>Neither do I</b> or <b>I don’t either</b>.',
+ ex:[[1,'Neither the players nor the coach is ready.'],[1,'Neither the coach nor the players are ready.'],[0,'“I don’t like it.” “Neither don’t I.”']],
+ bank:[
+ {t:'c',s:'Either the teachers or the head ___ going to give the speech.',o:['is','are'],a:0,h:'Which subject is nearer the verb?',y:'The head is nearer the verb, and it is singular: is.'},
+ {t:'c',s:'Neither my cousin nor my friends ___ coming to the party.',o:['are','is'],a:0,h:'Look at the subject right next to the verb.',y:'My friends is nearer the verb, and it is plural: are.'},
+ {t:'c',s:'“I don’t like horror films.” “___ do I.”',o:['Neither','Either','So'],a:0,h:'You agree with a negative sentence.',y:'Neither do I agrees with a negative. So do I agrees with a positive.'},
+ {t:'c',s:'“I haven’t finished yet.” “I haven’t ___.”',o:['either','neither','too'],a:0,h:'The verb already has n’t.',y:'After a negative verb, end with either: I haven’t either. Too is for positives.'},
+ {t:'e',s:'Neither Lily nor her brothers was late.',w:5,f:'were',h:'Check the subject nearest the verb.',y:'Her brothers is nearer the verb, and it is plural: were.'},
+ {t:'e',s:'“I can’t whistle.” “Neither can’t I.”',w:4,f:'can',h:'Count the negatives in the reply.',y:'Neither is already negative: Neither can I.'},
+ {t:'c',s:'I’m not sure ___ to take art or music next year.',o:['whether','either','neither'],a:0,h:'Not sure + ? + to …',y:'Not sure whether to … or …: two possibilities.'},
+ {t:'c',s:'There are two exits, so you can leave by ___ door.',o:['either','neither','whether'],a:0,h:'Both doors are fine.',y:'Either door = one or the other, it doesn’t matter which.'},
+ {t:'b',s:['Neither Ali nor his parents were at home.'],h:'Were must sit right after a plural subject.',y:'His parents is plural and nearest the verb, so it takes were.'},
+ {t:'c',s:'Either the coach or the players ___ to carry the kit.',o:['have','has'],a:0,h:'Which subject is nearer the verb?',y:'The players is nearer the verb, and it is plural: have.'},
+ {t:'j',p:['Sara wasn’t hungry.','Her sister wasn’t hungry.'],o:['Neither Sara nor her sister was hungry.','Neither Sara nor her sister wasn’t hungry.','Neither Sara or her sister was hungry.'],a:0,h:'No extra not, and the right partner word.',y:'Neither … nor, no extra not, and was agrees with her sister.'},
+ {t:'c',s:'Nobody knew ___ the shop was open or closed.',o:['whether','either','neither'],a:0,h:'Nobody was sure which of two possibilities was true.',y:'Knew whether … or …: two possibilities nobody was sure of.'}]}];
+const N=8, KIND={c:'Pick the right sign',j:'Join the two sentences',e:'Find the wrong word',b:'Build the sentence'};
+const TEAMS=[{n:'Red team',c:'var(--teamA)'},{n:'Blue team',c:'var(--teamB)'}];
+const $=s=>document.querySelector(s);
+const range=n=>[...Array(n).keys()];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const toks=q=>q.s[0].replace(/[.?!]$/,'').split(' ');
+const fix=q=>q.c||(q.t==='c'?q.s.replace('___',q.o[q.a]):q.t==='j'?q.o[q.a]:q.t==='e'?q.s.split(' ').map((w,i)=>i===q.w?q.f:w).join(' '):q.s[0]);
+const stars=n=>range(3).map(i=>`<svg class="star${i<n?' on':''}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg>`).join('');
+const exList=ex=>`<ul class="ex">${ex.map(([ok,t])=>`<li><svg class="ic" aria-label="${ok?'Correct':'Wrong'}"><use href="#i-${ok?'ok':'bad'}"/></svg><span>${t}</span></li>`).join('')}</ul>`;
+let S, best=0, curP=0, tgt=0, anim=0, geo=null, focusSel=null, askFn=null;
+try{best=+localStorage.getItem('eitherway-best')||0}catch(e){}
+
+function fresh(mode){return{mode,phase:'intro',stage:0,qi:0,picks:STAGES.map(()=>[]),pl:(mode==='teams'?[0,1]:[0]).map(()=>({score:0,streak:0})),turn:0,hint:false,ans:null,ord:[],built:[],log:[],res:STAGES.map(()=>[]),stars:[0,0,0,0]}}
+const Q=()=>STAGES[S.stage].bank[S.picks[S.stage][S.qi]];
+function progress(){return S.phase==='intro'?S.stage:S.phase==='q'?S.stage+(S.qi+(S.ans?1:0))/N:S.phase==='done'?S.stage+1:4}
+function setupQ(){const q=Q();S.ans=null;S.hint=false;S.built=[];
+ if(q.t==='c'||q.t==='j')S.ord=shuffle(range(q.o.length));
+ else if(q.t==='b'){const n=toks(q).length;let o;do{o=shuffle(range(n))}while(o.every((v,i)=>v===i));S.ord=o}
+ else S.ord=[]}
+function startStage(){S.phase='q';S.qi=0;S.res[S.stage]=[];S.picks[S.stage]=shuffle(range(STAGES[S.stage].bank.length)).slice(0,N);setupQ();focusSel='#sent';render()}
+function answer(ok,pick){if(S.ans)return;const p=S.pl[S.mode==='teams'?S.turn:0];
+ const pts=ok?(S.hint?50:100)+Math.min(p.streak,5)*10:0;p.score+=pts;p.streak=ok?p.streak+1:0;
+ S.ans={ok,pick,pts};S.res[S.stage].push(ok);S.log.push({s:S.stage,i:S.picks[S.stage][S.qi],ok});
+ say(ok?`Right. ${pts} points.`:`Not quite. The correct sentence is: ${fix(Q())}`);focusSel='#next';render()}
+function next(){S.qi++;if(S.mode==='teams')S.turn=1-S.turn;
+ if(S.qi>=N){const r=S.res[S.stage].filter(Boolean).length;S.stars[S.stage]=r>=7?3:r>=5?2:1;S.phase='done';focusSel='#nextstage'}
+ else{setupQ();focusSel='#sent'}render()}
+function nextStage(){if(S.stage>=3){S.phase='end';if(S.mode==='solo'&&S.pl[0].score>best){best=S.pl[0].score;try{localStorage.setItem('eitherway-best',best)}catch(e){}}focusSel='#again'}
+ else{S.stage++;S.phase='intro';focusSel='#start'}render()}
+function jump(k){S.stage=k;S.phase='intro';S.qi=0;S.ans=null;focusSel='#start';render()}
+function setMode(m){S=fresh(m);focusSel='#start';render()}
+function say(t){$('#say').textContent=t}
+function ask(msg,fn){$('#askmsg').textContent=msg;askFn=fn;$('#askbar').hidden=false;$('#askyes').focus()}
+
+function render(){
+ const teams=S.mode==='teams';
+ $('#m-solo').setAttribute('aria-pressed',!teams);$('#m-teams').setAttribute('aria-pressed',teams);
+ $('#scores').innerHTML=teams?S.pl.map((p,i)=>`<div class="pill${S.phase==='q'&&S.turn===i?' on':''}" style="--tc:${TEAMS[i].c}"><i></i><span>${TEAMS[i].n.split(' ')[0]}</span><b>${p.score}</b></div>`).join('')
+  :`<div class="pill"><span>Score</span><b>${S.pl[0].score}</b></div><div class="pill"><span>Streak</span><b>${S.pl[0].streak}</b></div>`;
+ $('#stages').innerHTML=STAGES.map((s,k)=>`<button class="st${k===S.stage?' cur':''}" data-k="${k}"${k===S.stage?' aria-current="step"':''}><span class="sn">Stage ${k+1}</span><span class="nm"><span class="lg-n">${s.name}</span><span class="sh">${s.short}</span></span><span class="stars" aria-label="${S.stars[k]} stars">${stars(S.stars[k])}</span></button>`).join('');
+ $('#card').innerHTML=cardHTML();
+ const st=STAGES[S.stage],r=S.res[S.stage];
+ $('#side').innerHTML=(S.phase==='q'?`<div class="panel"><h2>Rule of the road</h2><p>${st.rule}</p>${exList(st.ex)}</div>`:'')+
+  `<div class="panel"><h2>Stage ${S.stage+1} progress</h2><div class="dots">${range(N).map(i=>`<i class="${i<r.length?(r[i]?'ok':'bad'):(i===r.length&&S.phase==='q'?'now':'')}"></i>`).join('')}</div>`+
+  `<p class="small">${S.mode==='solo'?`Best solo score on this device: ${best}. `:''}Keys: 1 to 4 pick a sign, H shows a hint, Enter moves on.</p><button class="btn ghost sm" id="newgame">New game</button></div>`;
+ draw();
+ const p=progress();if(p!==tgt){tgt=p;walkTo(p)}
+ if(focusSel){const el=$(focusSel);if(el)el.focus({preventScroll:true});focusSel=null}
+}
+function cardHTML(){
+ const st=STAGES[S.stage],teams=S.mode==='teams';
+ if(S.phase==='intro')return`<h2 class="big">Stage ${S.stage+1}: ${st.name}</h2><p class="rule">${st.rule}</p>${exList(st.ex)}<div class="row"><button class="btn go" id="start">Start stage</button><span class="muted">${N} questions. ${teams?`${TEAMS[S.turn].n} goes first.`:'Every answer moves you along the trail.'}</span></div>`;
+ if(S.phase==='q')return qHTML();
+ if(S.phase==='done'){const right=S.res[S.stage].filter(Boolean).length,n=S.stars[S.stage];
+  return`<div class="done"><div class="bigstars">${stars(n)}</div><h2 class="big">${st.name} complete!</h2><p class="rule">${right} of ${N} right. ${['','Try the stage again to win more stars.','Good work. Can you get all three stars?','Brilliant: a three-star stage!'][n]}</p><div class="row"><button class="btn go" id="nextstage">${S.stage<3?`On to ${STAGES[S.stage+1].name}`:'See your results'}</button><button class="btn ghost" id="retry">Try this stage again</button></div></div>`}
+ const tot=S.res.reduce((t,r)=>t+r.filter(Boolean).length,0),all=S.res.reduce((t,r)=>t+r.length,0),wrong=wrongList();
+ const [a,b]=S.pl.map(p=>p.score);
+ const head=teams?(a===b?'It’s a draw!':`${TEAMS[a>b?0:1].n} wins!`):'You reached the finish!';
+ const line=teams?`Red team ${a} points, Blue team ${b} points. Together you got ${tot} of ${all} right.`:`${a} points, with ${tot} of ${all} right.`;
+ return`<h2 class="big">${head}</h2><p class="rule">${line}</p><div class="bars">${STAGES.map((s,k)=>{const ok=S.res[k].filter(Boolean).length;return`<div class="bar"><span>${s.name}</span><span class="track"><i style="width:${ok/N*100}%"></i></span><b>${ok}/${N}</b><span class="stars">${stars(S.stars[k])}</span></div>`}).join('')}</div>`+
+  `<h3>Wrong turns to review</h3>${wrong.length?`<ol class="review">${wrong.map(q=>`<li><b>${fix(q)}</b><span>${q.y}</span></li>`).join('')}</ol>`:'<p>None at all. A perfect journey!</p>'}`+
+  `<div class="row"><button class="btn go" id="again">Play again</button><button class="btn ghost" id="copy">Copy results</button><span class="muted" id="copied"></span></div>`;
+}
+function wrongList(){const m=new Map();for(const l of S.log)m.set(l.s+':'+l.i,l);return[...m.values()].filter(l=>!l.ok).map(l=>STAGES[l.s].bank[l.i])}
+function qHTML(){
+ const q=Q(),a=S.ans,teams=S.mode==='teams';let h=`<div class="meta"><span class="qno">Question ${S.qi+1} of ${N}</span><span class="kind">${KIND[q.t]}</span>${teams?`<span class="turn" style="--tc:${TEAMS[S.turn].c}"><i></i>${TEAMS[S.turn].n}’s turn</span>`:''}<button class="btn ghost sm" id="hint"${S.hint||a?' disabled':''}>Hint</button></div>${S.hint?`<p class="hintbox">${q.h}</p>`:''}`;
+ if(q.t==='c'||q.t==='j'){
+  if(q.t==='c'){let fill='&nbsp;',k='';if(a){k=a.ok?'ok':'bad';fill=a.ok?q.o[q.a]:`<s>${q.o[a.pick]}</s>${q.o[q.a]}`}
+   h+=`<p class="sent" id="sent" tabindex="-1">${q.s.replace('___',`<span class="blank ${k}">${fill}</span>`)}</p>`}
+  else h+=`<div class="pair">${q.p.map(x=>`<span>${x}</span>`).join('')}</div><p class="ask" id="sent" tabindex="-1">Which sentence joins them correctly?</p>`;
+  h+=`<div class="post${q.t==='j'?' long':''}">${S.ord.map((oi,n)=>{const k=a?(oi===q.a?'right':oi===a.pick?'wrong':'dim'):'';return`<button class="sign ${k}" data-o="${oi}"${a?' disabled':''}><span class="k">${n+1}</span>${q.o[oi]}</button>`}).join('')}</div>`;
+ }else if(q.t==='e'){
+  h+=`<p class="ask" id="sent" tabindex="-1">One word in this sentence is wrong. Tap it.</p><div class="words">${q.s.split(' ').map((w,i)=>{const k=a?(i===q.w?(a.ok?'right':'target'):i===a.pick?'wrong':''):'';return`<button class="w ${k}" data-w="${i}"${a?' disabled':''}>${w}</button>`}).join('')}</div>`;
+ }else{const tk=toks(q);
+  h+=`<p class="ask" id="sent" tabindex="-1">Tap the words in order to build a correct sentence.</p><div class="line${a?(a.ok?' ok':' bad'):''}" aria-label="Your sentence">${S.built.length?S.built.map((ti,n)=>`<button class="w tile" data-b="${n}"${a?' disabled':''}>${tk[ti]}</button>`).join(''):'<span class="muted">Your sentence appears here</span>'}<span class="stop">.</span></div>`;
+  if(!a)h+=`<div class="bank">${S.ord.filter(ti=>!S.built.includes(ti)).map(ti=>`<button class="w" data-t="${ti}">${tk[ti]}</button>`).join('')}</div><div class="row"><button class="btn ghost sm" id="undo"${S.built.length?'':' disabled'}>Undo</button><button class="btn ghost sm" id="clear"${S.built.length?'':' disabled'}>Clear</button><button class="btn go" id="check"${S.built.length<tk.length?' disabled':''}>Check</button></div>`;
+ }
+ if(a)h+=`<div class="fb ${a.ok?'ok':'bad'}"><svg class="ic lg" aria-hidden="true"><use href="#i-${a.ok?'ok':'bad'}"/></svg><div><p class="fbt">${a.ok?'Right way!':'Wrong turn'}${a.ok?`<span class="pts">+${a.pts}</span>`:''}</p>${!a.ok&&(q.t==='e'||q.t==='b')?`<p><b>Correct:</b> ${fix(q)}</p>`:''}<p>${q.y}</p></div><button class="btn go" id="next">${S.qi+1<N?'Next question':'Finish stage'}</button></div>`;
+ return h;
+}
+
+/* ---------- map ---------- */
+const svg=$('#mapsvg'),scene=$('#scene'),hk=$('#hiker');
+const f1=n=>n.toFixed(1);
+const bez=(s,t)=>{const u=1-t;return[0,1].map(k=>u*u*u*s[0][k]+3*u*u*t*s[1][k]+3*u*t*t*s[2][k]+t*t*t*s[3][k])};
+function draw(){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ let sd=11;const r=()=>(sd=sd*16807%2147483647)/2147483647;
+ const nodes=[[.035,.80],[.25,.75],[.5,.83],[.75,.73],[.965,.78]].map(([x,y])=>[x*W,y*H]);
+ const segs=[];for(let i=0;i<4;i++){const p0=nodes[i-1]||nodes[i],p1=nodes[i],p2=nodes[i+1],p3=nodes[i+2]||p2;
+  segs.push([p1,[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6],p2])}
+ const sc=Math.max(.62,H/250),pw=Math.max(10,H*.075);geo={segs,sc};
+ const yAt=x=>{let y=0,bd=1e9;for(const s of segs)for(let i=0;i<=30;i++){const p=bez(s,i/30),d=Math.abs(p[0]-x);if(d<bd){bd=d;y=p[1]}}return y};
+ const h1=x=>H*(.56+.045*Math.sin(x/W*6.3+1)+.025*Math.sin(x/W*14+2)),h2=x=>H*(.68+.035*Math.sin(x/W*5+.3)+.02*Math.sin(x/W*17)),gr=x=>H*(.94+.015*Math.sin(x/W*22));
+ const hill=f=>{let d=`M0 ${H+2}`;for(let i=0;i<=48;i++){const x=i/48*W;d+=` L${f1(x)} ${f1(f(x))}`}return d+` L${W} ${H+2}Z`};
+ let o=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+ <g id="cloud"><ellipse rx="34" ry="11"/><circle cx="-12" cy="-6" r="13"/><circle cx="10" cy="-10" r="16"/></g>
+ <g id="tree"><rect x="-2.5" y="-14" width="5" height="14" fill="var(--trunk)"/><circle cy="-24" r="13" fill="var(--leaf)"/><circle cx="7" cy="-19" r="8" fill="var(--leaf)"/><circle cx="-5" cy="-28" r="7.5" fill="var(--leaf2)"/></g>
+ <g id="reed" fill="none" stroke="var(--reed)" stroke-linecap="round"><path d="M0 0Q-1 -12 1 -24" stroke-width="2.4"/><path d="M-1 0Q-6 -7 -11 -11" stroke-width="2"/><rect x="-1.3" y="-28" width="4.6" height="11" rx="2.3" fill="var(--trunk)" stroke="none"/></g></defs>
+ <rect width="${W}" height="${H}" fill="url(#sky)"/>`;
+ for(let i=0;i<26;i++)o+=`<circle cx="${f1(r()*W)}" cy="${f1(r()*H*.45)}" r="${f1(.7+r()*1.1)}" fill="var(--twinkle)"/>`;
+ const sx=W*.9,sy=H*.2,sr=H*.075;
+ o+=`<circle cx="${sx}" cy="${sy}" r="${sr*1.9}" fill="var(--glow)" opacity=".55"/><circle cx="${sx}" cy="${sy}" r="${sr}" fill="var(--sun)"/><circle cx="${sx+sr*.42}" cy="${sy-sr*.28}" r="${sr*.84}" fill="var(--mooncut)"/>`;
+ for(const[x,y,k]of[[.08,.2,1],[.34,.1,.8],[.47,.3,.65],[.8,.13,1.05]])o+=`<use href="#cloud" fill="var(--cloud)" transform="translate(${f1(x*W)} ${f1(y*H)}) scale(${f1(sc*k*1.1)})"/>`;
+ let far=`M0 ${H*.62}`;for(let i=0;i<=12;i++)far+=` L${f1(i/12*W)} ${f1(H*(i%2?.3+r()*.1:.44+r()*.06))}`;
+ o+=`<path d="${far} L${W} ${H*.62}Z" fill="var(--far)"/>`;
+ const cx=W*.625;
+ o+=`<path d="M${cx-W*.16} ${H*.7}Q${cx-W*.06} ${H*.3} ${cx} ${H*.12}Q${cx+W*.07} ${H*.32} ${cx+W*.17} ${H*.7}Z" fill="var(--rock)"/>
+ <path d="M${cx} ${H*.12}Q${cx+W*.07} ${H*.32} ${cx+W*.17} ${H*.7}L${cx+W*.02} ${H*.7}Q${cx+W*.03} ${H*.4} ${cx} ${H*.12}Z" fill="var(--rock2)"/>
+ <path d="M${cx} ${H*.12}L${cx+W*.037} ${H*.231}L${cx+W*.02} ${H*.21}L${cx+W*.008} ${H*.245}L${cx-W*.008} ${H*.215}L${cx-W*.0325} ${H*.224}Z" fill="var(--snow)"/>`;
+ const vl=Math.max(14,H*.09),vt=H*.12-vl,va=Math.max(9,H*.05);
+ o+=`<g stroke="var(--vane)" stroke-width="2" stroke-linecap="round" fill="none"><path d="M${cx} ${H*.125}V${vt}M${cx-va} ${vt+4}H${cx+va}M${cx-va} ${vt+4}l-5 -5M${cx-va} ${vt+4}l-5 5M${cx-va*.45} ${vt+va*.7}H${cx+va*.45}"/><path d="M${cx+va+2} ${vt+4}l-7 -4.5v9z" fill="var(--vane)"/></g>`;
+ o+=`<path d="${hill(h1)}" fill="var(--h1)"/>`;
+ const xr=W*.13,trees=[];
+ for(let i=0,n=Math.round(W/36);i<n;i++){const x=r()*W;if(Math.abs(x-xr)<W*.035)continue;trees.push([x,h1(x)+4,sc*(.5+r()*.35)])}
+ for(let i=0,n=Math.round(W/110);i<n;i++){const x=W*(.52+r()*.3);if(Math.abs(x-W*.875)<W*.05)continue;trees.push([x,h2(x)+5,sc*(.6+r()*.35)])}
+ const t1=trees.filter(t=>t[1]<H*.66);
+ o+=t1.map(([x,y,k])=>`<use href="#tree" transform="translate(${f1(x)} ${f1(y)}) scale(${f1(k)})"/>`).join('');
+ o+=`<path d="${hill(h2)}" fill="var(--h2)"/>`;
+ o+=trees.filter(t=>t[1]>=H*.66).map(([x,y,k])=>`<use href="#tree" transform="translate(${f1(x)} ${f1(y)}) scale(${f1(k)})"/>`).join('');
+ o+=`<path d="${hill(gr)}" fill="var(--soil)"/>`;
+ const ponds=[[W*.33,H*.715,W*.045,H*.026],[W*.43,H*.905,W*.055,H*.028]];
+ for(const[px,py,rx,ry]of ponds)o+=`<ellipse cx="${f1(px)}" cy="${f1(py)}" rx="${f1(rx)}" ry="${f1(ry)}" fill="var(--marsh)"/><ellipse cx="${f1(px-rx*.15)}" cy="${f1(py-ry*.25)}" rx="${f1(rx*.55)}" ry="${f1(ry*.4)}" fill="var(--water2)" opacity=".45"/>`;
+ const yT=h1(xr)+2,rc=y=>{const i=(y-yT)/(H+4-yT)*16;return[xr+Math.sin(i*.9)*W*.008,(W*.008+W*.065*i/16)/2+2]};
+ const lv=[],rv=[];for(let i=0;i<=16;i++){const y=yT+(H+4-yT)*i/16,[c,w]=rc(y);lv.push(`${f1(c-w)} ${f1(y)}`);rv.unshift(`${f1(c+w)} ${f1(y)}`)}
+ o+=`<path d="M${lv.join(' L')} L${rv.join(' L')}Z" fill="var(--water)"/>`;
+ for(let i=0;i<5;i++){const y=yT+(H-yT)*(.25+i*.16),[c,w]=rc(y);o+=`<path d="M${f1(c-w*.5)} ${f1(y)}h${f1(w*.6)}" stroke="var(--water2)" stroke-width="2" stroke-linecap="round"/>`}
+ const xj=W*.875,yj=yAt(xj);
+ const side=`M${f1(xj-W*.05)} ${H+8}Q${f1(xj-W*.012)} ${f1(yj+pw)} ${f1(xj)} ${f1(yj)}Q${f1(xj+W*.012)} ${f1(yj-H*.08)} ${f1(xj+W*.03)} ${f1(H*.62)}`;
+ const pd=`M-20 ${f1(nodes[0][1]+4)}L${f1(nodes[0][0])} ${f1(nodes[0][1])}`+segs.map(s=>`C${s[1].map(f1)} ${s[2].map(f1)} ${s[3].map(f1)}`).join('')+`L${W+20} ${f1(nodes[4][1]-2)}`;
+ o+=`<g fill="none" stroke-linecap="round"><path d="${side}" stroke="var(--pathedge)" stroke-width="${f1(pw*.75+4)}"/><path d="${side}" stroke="var(--path)" stroke-width="${f1(pw*.75)}"/>
+ <path d="${pd}" stroke="var(--pathedge)" stroke-width="${f1(pw+4)}"/><path d="${pd}" stroke="var(--path)" stroke-width="${f1(pw)}"/><path d="${pd}" stroke="var(--pathedge)" stroke-width="2" stroke-dasharray="3 12" opacity=".6"/></g>`;
+ const by=yAt(xr),[bx,bwr]=rc(by),bw=bwr*2+pw*1.4,x0=bx-bw/2,x1=bx+bw/2;
+ o+=`<path d="M${f1(x0)} ${f1(by+pw*.5)}Q${f1(bx)} ${f1(by+pw*1.8)} ${f1(x1)} ${f1(by+pw*.5)}" fill="none" stroke="var(--wood2)" stroke-width="3"/><rect x="${f1(x0)}" y="${f1(by-pw*.55)}" width="${f1(bw)}" height="${f1(pw*1.1)}" rx="3" fill="var(--wood)"/>`;
+ for(let k=1;k<6;k++)o+=`<path d="M${f1(x0+k*bw/6)} ${f1(by-pw*.55)}v${f1(pw*1.1)}" stroke="var(--wood2)" stroke-width="1.2" opacity=".6"/>`;
+ o+=`<path d="M${f1(x0)} ${f1(by-pw*.5)}V${f1(by-pw*1.6)}H${f1(x1)}V${f1(by-pw*.5)}M${f1(bx)} ${f1(by-pw*.5)}V${f1(by-pw*1.6)}" fill="none" stroke="var(--wood2)" stroke-width="3" stroke-linecap="round"/>`;
+ for(const[px,py,rx,ry]of ponds)for(let j=0;j<7;j++){const dx=(r()*2-1)*.95,yy=py+ry*Math.sqrt(1-dx*dx)*(j%2?-1:1)*.9;o+=`<use href="#reed" transform="translate(${f1(px+dx*rx)} ${f1(yy)}) scale(${f1(sc*(.7+r()*.4))})"/>`}
+ const xs=xj-W*.03-pw,ys=yj-pw*.6,ph=H*.26,aw=H*.13,ah=Math.max(8,H*.045);
+ o+=`<rect x="${f1(xs-2.5*sc)}" y="${f1(ys-ph)}" width="${f1(5*sc)}" height="${f1(ph)}" rx="2" fill="var(--wood2)"/>
+ <path d="M${f1(xs-5)} ${f1(ys-ph*.92)}h${f1(aw)}l${f1(ah/2)} ${f1(ah/2)}l${f1(-ah/2)} ${f1(ah/2)}h${f1(-aw)}z" fill="var(--sign)" stroke="var(--wood2)" stroke-width="1.5"/>
+ <path d="M${f1(xs+5)} ${f1(ys-ph*.62)}h${f1(-aw)}l${f1(-ah/2)} ${f1(ah/2)}l${f1(ah/2)} ${f1(ah/2)}h${f1(aw)}z" fill="var(--sign)" stroke="var(--wood2)" stroke-width="1.5"/>`;
+ const [fx,fy]=nodes[4],fh=H*.3;
+ o+=`<path d="M${f1(fx)} ${f1(fy)}V${f1(fy-fh)}" stroke="var(--wood2)" stroke-width="3" stroke-linecap="round"/><path d="M${f1(fx)} ${f1(fy-fh)}l${f1(-H*.12)} ${f1(H*.045)}l${f1(H*.12)} ${f1(H*.045)}z" fill="var(--accent)"/>`;
+ const cr=Math.max(9,H*.045);
+ for(let k=1;k<5;k++){const[x,y]=nodes[k],done=S.stars[k-1]>0;
+  o+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(cr)}" fill="${done?'var(--gold)':'var(--card)'}" stroke="var(--wood2)" stroke-width="3"/>`;
+  if(done)o+=`<use href="#i-star" x="${f1(x-cr*.65)}" y="${f1(y-cr*.65)}" width="${f1(cr*1.3)}" height="${f1(cr*1.3)}" fill="var(--wood2)"/>`}
+ scene.innerHTML=o;place(curP,false);
+}
+function place(P,back){if(!geo)return;const k=Math.min(3,Math.floor(P)),[x,y]=bez(geo.segs[k],Math.min(1,P-k));
+ hk.setAttribute('transform',`translate(${f1(x)} ${f1(y)}) scale(${back?-geo.sc:geo.sc} ${geo.sc})`)}
+function walkTo(P){cancelAnimationFrame(anim);const from=curP,d=P-from;
+ if(!d||matchMedia('(prefers-reduced-motion: reduce)').matches){curP=P;place(P,false);return}
+ const dur=Math.min(1600,450+Math.abs(d)*900),t0=performance.now();hk.classList.add('walk');
+ const step=now=>{const t=Math.min(1,(now-t0)/dur),e=t<.5?2*t*t:1-((2-2*t)**2)/2;curP=from+d*e;place(curP,d<0);
+  if(t<1)anim=requestAnimationFrame(step);else{hk.classList.remove('walk');place(curP,false)}};
+ anim=requestAnimationFrame(step)}
+
+/* ---------- events ---------- */
+$('#card').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const id=b.id;
+ if(id==='start')return startStage();
+ if(id==='next')return next();
+ if(id==='nextstage')return nextStage();
+ if(id==='retry')return jump(S.stage);
+ if(id==='again')return setMode(S.mode);
+ if(id==='hint'){S.hint=true;focusSel='#sent';return render()}
+ if(id==='copy'){const t=['Either Way grammar quest',...(S.mode==='teams'?S.pl.map((p,i)=>`${TEAMS[i].n}: ${p.score} points`):[`Score: ${S.pl[0].score}`]),...STAGES.map((s,k)=>`${s.name}: ${S.res[k].filter(Boolean).length}/${N}`)].join('\n');
+  navigator.clipboard.writeText(t).then(()=>{$('#copied').textContent='Copied'},()=>{$('#copied').textContent='Copy was blocked by the browser'});return}
+ const q=S.phase==='q'?Q():null;if(!q||S.ans)return;
+ if(b.dataset.o!=null){const oi=+b.dataset.o;return answer(oi===q.a,oi)}
+ if(b.dataset.w!=null){const i=+b.dataset.w;return answer(i===q.w,i)}
+ if(b.dataset.t!=null){S.built.push(+b.dataset.t);focusSel=S.built.length<toks(q).length?'.bank .w':'#check';return render()}
+ if(b.dataset.b!=null){S.built.splice(+b.dataset.b,1);focusSel='.bank .w';return render()}
+ if(id==='undo'){S.built.pop();focusSel='.bank .w';return render()}
+ if(id==='clear'){S.built=[];focusSel='.bank .w';return render()}
+ if(id==='check'){const tk=toks(q),made=S.built.map(i=>tk[i]).join(' ');return answer(q.s.map(x=>x.replace(/[.?!]$/,'')).includes(made),S.built.slice())}
+});
+$('#stages').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)jump(+b.dataset.k)});
+$('#side').addEventListener('click',e=>{if(e.target.closest('#newgame'))S.log.length?ask('Start a new game? Scores go back to zero.',()=>setMode(S.mode)):setMode(S.mode)});
+for(const[id,m]of[['#m-solo','solo'],['#m-teams','teams']])$(id).addEventListener('click',()=>{if(S.mode===m)return;S.log.length?ask(`Start a new game ${m==='teams'?'with two teams':'on your own'}? Scores go back to zero.`,()=>setMode(m)):setMode(m)});
+$('#askyes').addEventListener('click',()=>{$('#askbar').hidden=true;if(askFn)askFn();askFn=null});
+$('#askno').addEventListener('click',()=>{$('#askbar').hidden=true;askFn=null});
+document.addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||!$('#askbar').hidden)return;
+ if(e.target.closest&&e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;
+ if(S.phase==='q'&&!S.ans){const q=Q();
+  if((q.t==='c'||q.t==='j')&&/^[1-4]$/.test(e.key)){const oi=S.ord[+e.key-1];if(oi!=null)answer(oi===q.a,oi);return}
+  if(e.key==='h'||e.key==='H'){if(!S.hint){S.hint=true;render()}return}}
+ if(e.key==='Enter'){const b=$('#next')||$('#start')||$('#nextstage');if(b){e.preventDefault();b.click()}}
+});
+const ro=new ResizeObserver(()=>draw());
+
+function start(d){S=d&&d.phase&&d.pl?d:fresh('solo');curP=tgt=progress();render();ro.observe(svg)}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
